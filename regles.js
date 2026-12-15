@@ -18,8 +18,8 @@
       { jours: 6, cle: "renforce",  lt3: 5150, de3a6: 4700, des6: 4250 },
       { jours: 8, cle: "integre",   lt3: 6800, de3a6: 6200, des6: 5600 }
     ],
-    // Direction juridique de transition : sur site, 12 à 16 jours par mois
-    transition: { joursMin: 12, joursMax: 16, lt3: 800, de3a6: 725, des6: 650 },
+    // Direction juridique de transition : au-delà de deux jours par semaine, soit 9 à 16 jours par mois
+    transition: { joursMin: 9, joursMax: 16, lt3: 800, de3a6: 725, des6: 650 },
     // Opérations ponctuelles hors forfait (devis, non affiché) : coût HT du prestataire de formalités (grille publique, frais de greffe et d’annonce compris),
     // multiplié par coefOperations puis arrondi au 50 € supérieur (100 € au-delà de 1 000 €). Droits d’enregistrement en sus.
     coefOperations: 2,
@@ -89,7 +89,7 @@
     multiplicateurs: { multi: 0.2, intervenants: 0.1, secteur: 0.15, plusieurs: 0.1 }
   };
   var TOLERANCE = 8 / 7;   // un palier couvre jusqu'à 16 h, 32 h et 64 h : quelques heures de dépassement coûtent moins qu'un palier de plus
-  var SEUILS = { integre: 8 * TOLERANCE, transitionMin: 12, transitionMax: 16 };
+  var SEUILS = { integre: 8, transitionMin: 9, transitionMax: 16 };
 
   /* Volume (15 décembre 2026) : mesuré globalement, en heures par mois, et non plus par sujet coché.
      Base : la fréquence des demandes juridiques, toutes matières confondues ; plancher : la dépense annuelle
@@ -137,19 +137,18 @@
     r.exceptionnelle = a.exceptionnelle === "oui";
     if (temporaire) r.raisons.push("besoin-" + a.besoin);
 
-    function forfaitPour(v) { return TARIFS.externalisee.find(function (f) { return f.jours * TOLERANCE >= v; }).jours; }
+    function forfaitPour(v) { var f = TARIFS.externalisee.find(function (f) { return f.jours * TOLERANCE >= v; }); return f ? f.jours : 8; }
 
-    // La transition se définit par une durée limitée (remplacement, départ, renfort) et un volume de 12 à 16 jours :
-    // la présence ne choisit pas le mode, elle sert seulement à prévoir les journées sur place.
-    if (V > SEUILS.transitionMax) { r.mode = "personnalise"; r.cas = "au-dela-16"; }
-    else if (V >= SEUILS.transitionMin && temporaire) {
+    // Règle du 15 décembre 2026 : jusqu'à 8 jours par mois (deux jours par semaine), le forfait ; au-delà, la
+    // direction juridique de transition, au tarif journalier de la durée convenue, de 9 à 16 jours par mois.
+    // Au-delà de 16 jours, la transition reste à 16 jours et le rapport signale le surplus.
+    if (V > SEUILS.integre) {
       r.mode = "transition"; r.cas = "transition";
       r.jours = Math.min(SEUILS.transitionMax, Math.max(SEUILS.transitionMin, Math.round(V)));
+      r.surplus = V > SEUILS.transitionMax;
     }
-    else if (V >= SEUILS.transitionMin) { r.mode = "personnalise"; r.cas = a.presence === "soutenue" ? "presence-permanente" : "volume-eleve-a-distance"; }
-    else if (a.presence === "soutenue") { r.mode = "personnalise"; r.cas = "presence-faible-volume"; r.jours = V > SEUILS.integre ? null : forfaitPour(V); r.raisons.push("presence-soutenue"); }
-    else if (a.presence === "mensuelle") { r.mode = "personnalise"; r.cas = "presence-mensuelle"; r.jours = V > SEUILS.integre ? null : forfaitPour(V); r.raisons.push("presence-mensuelle"); }
-    else if (V > SEUILS.integre) { r.mode = "personnalise"; r.cas = "entre-8-et-12"; }
+    else if (a.presence === "soutenue") { r.mode = "personnalise"; r.cas = "presence-faible-volume"; r.jours = forfaitPour(V); r.raisons.push("presence-soutenue"); }
+    else if (a.presence === "mensuelle") { r.mode = "personnalise"; r.cas = "presence-mensuelle"; r.jours = forfaitPour(V); r.raisons.push("presence-mensuelle"); }
     else { r.mode = "externalisee"; r.cas = "forfait"; r.jours = forfaitPour(V); }
     return r;
   }
