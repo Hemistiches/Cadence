@@ -541,6 +541,21 @@ h1,h2,.hero .slogan,.drawer nav a,.axes .num{font-weight:200}
   .halves > :first-child{padding-right:clamp(20px,3vw,32px)}
   .halves > :last-child{padding-left:clamp(20px,3vw,32px)}
 }
+
+.parcours li.personal{display:block;padding:24px 0}
+.personal .pr{display:block;font-size:clamp(21px,4vw,25px);font-weight:600;line-height:1.35;margin:8px 0 18px;color:var(--ink)}
+.personal .part{margin-top:22px;padding-top:18px;border-top:1px solid var(--rule)}
+.personal h5{font:inherit;font-weight:600;margin:0 0 7px;break-after:avoid}
+.parcours .personal p{margin:0;line-height:1.55;text-wrap:pretty}
+.parcours .personal p+p{margin-top:12px}
+.personal .sum{font-weight:600;font-variant-numeric:tabular-nums}
+@media print{
+  .parcours li.personal{break-inside:auto;padding:8pt 0}
+  .personal .part{margin-top:9pt;padding-top:7pt}
+  .personal .pr{font-size:13pt;margin:4pt 0 8pt}
+  .parcours .personal p{break-inside:avoid}
+  .parcours .personal p+p{margin-top:5pt}
+}
 </style>
 </head>
 <body>
@@ -1204,6 +1219,7 @@ function contenu(r){
     var extra = r.complement * C.TARIFS.tauxHoraire;
     var total = function(tr){ return eur(C.mensuelExt(r.jours,tr)+extra); };
     var estimate = d.incertaine ? total("des6")+" – "+total("lt3") : total(d.tranche);
+    o.supplement = {extra:extra, estimate:estimate};
     o.budget.push("If work reaches "+r.volume.heures+" hours in a month with no hours carried over, allow for "+r.complement+" extra hour(s) at "+eur(C.TARIFS.tauxHoraire)+" excl. VAT per hour, adding "+eur(extra)+" for a monthly total of "+estimate+" excl. VAT. Prior approval is required. If this recurs, we will compare the next plan.");
   }
   if(r.mode!=="ponctuel"){
@@ -1283,6 +1299,27 @@ function fourchette(r){
   if(j && BORNES[j]) return "Estimated need: "+BORNES[j]+", i.e. the volume of the "+NOMS[j]+" plan ("+j+" days, "+C.heures(j)+" hours).";
   return "";
 }
+function personalisedProposal(r,o){
+  var d=r.duree, budget=o.budget.slice(), sup=o.supplement;
+  function paragraph(str,cls){return '<p class="'+(cls||'')+'">'+esc(str)+'</p>';}
+  function part(title,body){return '<div class="part"><h5>'+esc(title)+'</h5>'+body+'</div>';}
+  var html='<li class="personal"><b>'+esc(o.titre)+'</b><span class="pr">'+esc(prixCourt(r))+'</span>';
+  html+='<h5>'+esc(NOMS[r.jours]+" plan")+'</h5>';
+  html+=paragraph(r.jours+" days per month ("+C.heures(r.jours)+" hours).");
+  html+=paragraph(d.incertaine ? "Initial term to be agreed." : "Initial term "+TR[d.tranche]+".");
+  if(sup) budget.pop();
+  if(d.mois) html+=paragraph(budget.shift(),"sum");
+  if(sup){
+    html+=part("Possible additional hours",
+      paragraph("For "+r.volume.heures+" hours of work in a month with no hours carried over.")+
+      paragraph(r.complement+" h × "+eur(C.TARIFS.tauxHoraire)+" = "+eur(sup.extra)+" extra excl. VAT","sum")+
+      paragraph("Total for that month · "+sup.estimate+" excl. VAT","sum")+
+      paragraph("Your prior approval is required. If this recurs, we will compare the next plan."));
+  }
+  if(budget.length) html+=part("On-site work",budget.map(function(line){return paragraph(line);}).join(""));
+  html+=part("Practical arrangements",o.conditions.map(function(line){return paragraph(line,"hyp");}).join(""));
+  return html+'</li>';
+}
 function report(r){
   var o = contenu(r), html = "", ind = indicateurs(r), d = r.duree, sect = secteurLabel();
   var today = new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
@@ -1305,7 +1342,7 @@ function report(r){
   if(r.volume && (A.fonctions||[]).indexOf("concordance")>-1) M.push(["Medical devices: Concordance", "Separate agreement", "Medical device, IVD and AI compliance.", "Fees published on concordance.hemistiches.com.", "https://concordance.hemistiches.com/en/"]);
   if(r.volume && (A.fonctions||[]).indexOf("unisson")>-1) M.push(["Healthcare professionals: Unisson", "Separate agreement", "Framework for interactions with healthcare professionals: agreements, hospitality, operations, transparency.", "Fees published on unisson.hemistiches.com.", "https://unisson.hemistiches.com/en/"]);
   html += '<div class="rsec"><h4>What I propose</h4><p class="compl">'+esc(M.length===1 ? (r.mode==="ponctuel" ? "One assignment, at its own price." : "An allocation of time and expertise, used according to your priorities.") : "Separate assignments, each at its own price: you only engage those you need.")+'</p><ol class="parcours">'+
-    M.map(function(m){ return '<li><b>'+esc(m[0])+'</b><span class="pr">'+esc(m[1])+'</span><p>'+esc(m[2])+'</p>'+(m[3]?'<p class="hyp">'+esc(m[3])+'</p>':'')+(m[4]?'<p><a href="'+m[4]+'">'+esc("Explore this service")+'</a></p>':'')+'</li>'; }).join("")+'</ol>';
+    M.map(function(m,i){ if(i===0 && r.mode==="personnalise" && r.jours) return personalisedProposal(r,o); return '<li><b>'+esc(m[0])+'</b><span class="pr">'+esc(m[1])+'</span><p>'+esc(m[2])+'</p>'+(m[3]?'<p class="hyp">'+esc(m[3])+'</p>':'')+(m[4]?'<p><a href="'+m[4]+'">'+esc("Explore this service")+'</a></p>':'')+'</li>'; }).join("")+'</ol>';
   if(o.fin.length) html += o.fin.map(function(p){ return '<p class="compl">'+esc(p)+'</p>'; }).join("");
 
   /* Ordre de grandeur */
