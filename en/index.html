@@ -1161,12 +1161,12 @@ function contenu(r){
     o.titre = "Interim general counsel";
     o.sousTitre = jt+" days per month, on an agreed schedule, remotely where possible: beyond two days a week, the engagement becomes interim general counsel."+(r.surplus?" The estimated workload exceeds 16 days per month: the remainder calls for additional support or a recruitment, to be considered together.":"");
     if(d.incertaine){
-      o.prix.push("Depending on the initial term chosen: from "+eur(C.prixJourTransition("des6"))+" to "+eur(C.prixJourTransition("lt3"))+" excl. VAT per day, i.e. "+eur(C.mensuelTransition(jt,"des6"))+" to "+eur(C.mensuelTransition(jt,"lt3"))+" excl. VAT per month.");
+      o.prix.push(jt+" days per month. Depending on the initial term chosen: from "+eur(C.prixJourTransition("des6"))+" to "+eur(C.prixJourTransition("lt3"))+" excl. VAT per day, i.e. "+eur(C.mensuelTransition(jt,"des6"))+" to "+eur(C.mensuelTransition(jt,"lt3"))+" excl. VAT per month.");
       o.scen = [["6 months or more", C.prixJourTransition("des6"), C.mensuelTransition(jt,"des6"), ""],["3 to less than 6 months", C.prixJourTransition("de3a6"), C.mensuelTransition(jt,"de3a6"), ""],["Less than 3 months", C.prixJourTransition("lt3"), C.mensuelTransition(jt,"lt3"), ""]];
       o.budget.push("The duration is still open: no rate is applied by default.");
     } else {
       var mt = C.mensuelTransition(jt, d.tranche);
-      o.prix.push(eur(C.prixJourTransition(d.tranche))+" excl. VAT per day for an initial term "+TR[d.tranche]+", i.e. "+eur(mt)+" excl. VAT per month.");
+      o.prix.push(jt+" days per month at "+eur(C.prixJourTransition(d.tranche))+" excl. VAT per day, for an initial term "+TR[d.tranche]+", i.e. "+eur(mt)+" excl. VAT per month.");
       o.budget.push(d.mois ? (d.mois===12?"Indicative budget for the first 12 months":"Budget for "+d.mois+" months")+": "+eur(mt*d.mois)+" excl. VAT." : "Budget: "+eur(mt)+" excl. VAT per month, for the agreed duration.");
     }
     o.conditions.push("Days on site included; any travel and accommodation costs estimated and agreed in advance.");
@@ -1260,7 +1260,7 @@ function vigilance(r){
 function prixCourt(r){
   var d = r.duree;
   if(r.mode==="externalisee") return d.incertaine ? "From "+eur(C.mensuelExt(r.jours,"des6"))+" to "+eur(C.mensuelExt(r.jours,"lt3"))+" excl. VAT per month" : eur(C.mensuelExt(r.jours, d.tranche))+" excl. VAT per month";
-  if(r.mode==="transition") return d.incertaine ? "From "+eur(C.prixJourTransition("des6"))+" to "+eur(C.prixJourTransition("lt3"))+" excl. VAT per day" : eur(C.prixJourTransition(d.tranche))+" excl. VAT per day";
+  if(r.mode==="transition") return r.jours+" days per month, "+(d.incertaine ? "from "+eur(C.prixJourTransition("des6"))+" to "+eur(C.prixJourTransition("lt3"))+" excl. VAT per day" : "at "+eur(C.prixJourTransition(d.tranche))+" excl. VAT per day, i.e. "+eur(C.mensuelTransition(r.jours,d.tranche))+" excl. VAT per month");
   if(r.mode==="ponctuel") return "On quotation";
   var e = C.estimPerso(r);
   if(e) return d.incertaine ? "From "+eur(e.mensuel("des6"))+" to "+eur(e.mensuel("lt3"))+" excl. VAT per month" : (e.heuresSup ? "About " : "")+eur(e.mensuel(d.tranche))+" excl. VAT per month";
@@ -1279,7 +1279,7 @@ function report(r){
   var today = new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   html += '<div class="report-head"><p class="label">Your result</p><h3>'+esc(o.titre)+'</h3><p class="price">'+esc(o.sousTitre)+'</p>'+
     (ind ? '<p class="meta" style="margin-top:22px">'+esc("Situation indicators")+'</p><div class="levels">'+
-      '<div class="lv"><b>'+esc("Legal workload")+'</b><span>'+esc(cap(NIV[niveau(ind.charge)]))+'</span>'+meter(ind.charge)+'<p>'+esc("Contracts, functions to cover and scope: the estimated monthly volume.")+'</p></div>'+
+      '<div class="lv"><b>'+esc("Legal workload")+'</b><span>'+esc(cap(NIV[niveau(ind.charge)]))+'</span>'+meter(ind.charge)+'<p>'+esc("Frequency of requests, outside spend and scope: the estimated monthly volume.")+'</p></div>'+
       '<div class="lv"><b>'+esc("Organisational fragility")+'</b><span>'+esc(cap(NIV[niveau(ind.org)]))+'</span>'+meter(ind.org)+'<p>'+esc("Who handles legal matters today, and who centralises requests.")+'</p></div>'+
       '<div class="lv"><b>'+esc("Urgency")+'</b><span>'+esc(cap(NIV[niveau(ind.urg)]))+'</span>'+meter(ind.urg)+'<p>'+esc("Same-day matters, backlog, planned transaction.")+'</p></div>'+
     '</div>' : '')+
@@ -1303,8 +1303,9 @@ function report(r){
   var dl = "";
   if(r.mode==="externalisee" || r.mode==="transition"){
     var mens = function(t){ return r.mode==="externalisee" ? C.mensuelExt(r.jours, t) : C.mensuelTransition(r.jours, t); };
+    dl += '<div><dt>'+esc(r.mode==="transition" ? "Days per month" : "Monthly volume")+'</dt><dd>'+esc(r.mode==="transition" ? r.jours+" days, at "+(d.incertaine ? "€800, €725 or €650" : eur(C.prixJourTransition(d.tranche)))+" excl. VAT per day" : r.jours+" days ("+C.heures(r.jours)+" hours)")+'</dd></div>';
     if(d.incertaine){
-      dl += '<div><dt>'+esc("Per month, six-month package")+'</dt><dd>'+esc(eur(mens("des6")))+' excl. VAT</dd></div>';
+      dl += '<div><dt>'+esc(r.mode==="transition" ? "Per month, six months or more" : "Per month, six-month package")+'</dt><dd>'+esc(eur(mens("des6")))+' excl. VAT</dd></div>';
       dl += '<div><dt>'+esc("Per month, under three months")+'</dt><dd>'+esc(eur(mens("lt3")))+' excl. VAT</dd></div>';
       dl += '<div><dt>'+esc("Illustration over six months")+'</dt><dd>'+esc(eur(mens("des6")*6))+' excl. VAT</dd></div>';
     } else {
@@ -1326,7 +1327,7 @@ function report(r){
   if(M.length>1) dl += '<div><dt>'+esc("Separate assignments flagged above")+'</dt><dd>'+esc("Separately")+'</dd></div>';
   html += '<div class="budget"><h5>'+esc("Order of magnitude, to be confirmed")+'</h5><dl>'+dl+'</dl><p>'+esc(
     (r.mode==="externalisee" ? "Advance called month by month; the budget is not payable on signature. " : (r.mode==="transition" ? "Days worked, at the rate for the agreed term. " : ""))+
-    (r.cas==="specialise" ? "Fees as published on "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Fees set by quotation before any work, in light of the matter." : "In addition to the plan: filing, registry and publication costs and additional time approved in advance"+(r.mode==="transition"?", travel costs":"")+"."))+'</p>';
+    (r.cas==="specialise" ? "Fees as published on "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Fees set by quotation before any work, in light of the matter." : (r.mode==="transition" ? "In addition: " : "In addition to the plan: ")+"filing, registry and publication costs and additional time approved in advance"+(r.mode==="transition"?", travel costs":"")+"."))+'</p>';
   html += '</div><p class="compl">'+esc("This orientation is an automatic estimate: the scope, the volume and the price are confirmed in a conversation, then in a signed engagement letter.")+'</p></div>';
 
   html += '<div class="rsec no-print"><h4>Keep this result</h4><div class="keep"><p class="compare">'+esc("Save it as a PDF, or send it to your own mailbox. The full report is generated in your browser. The firm receives your email address and a summary of the result, which is kept for twelve months.")+'</p>'+

@@ -1170,12 +1170,12 @@ function contenu(r){
     o.titre = "Direction juridique de transition";
     o.sousTitre = jt+" jours par mois, selon un calendrier convenu, de préférence à distance : au-delà de deux jours par semaine, la mission relève de la transition."+(r.surplus?" La charge estimée dépasse 16 jours par mois : le surplus relève d'un renfort ou d'un recrutement, à envisager ensemble.":"");
     if(d.incertaine){
-      o.prix.push("Selon la durée initiale retenue : de "+eur(C.prixJourTransition("des6"))+" à "+eur(C.prixJourTransition("lt3"))+" HT par jour, soit "+eur(C.mensuelTransition(jt,"des6"))+" à "+eur(C.mensuelTransition(jt,"lt3"))+" HT par mois.");
+      o.prix.push(jt+" jours par mois. Selon la durée initiale retenue : de "+eur(C.prixJourTransition("des6"))+" à "+eur(C.prixJourTransition("lt3"))+" HT par jour, soit "+eur(C.mensuelTransition(jt,"des6"))+" à "+eur(C.mensuelTransition(jt,"lt3"))+" HT par mois.");
       o.scen = [["6 mois ou plus", C.prixJourTransition("des6"), C.mensuelTransition(jt,"des6"), ""],["De 3 à moins de 6 mois", C.prixJourTransition("de3a6"), C.mensuelTransition(jt,"de3a6"), ""],["Moins de 3 mois", C.prixJourTransition("lt3"), C.mensuelTransition(jt,"lt3"), ""]];
       o.budget.push("La durée reste à préciser : aucun tarif n'est retenu par défaut.");
     } else {
       var mt = C.mensuelTransition(jt, d.tranche);
-      o.prix.push(eur(C.prixJourTransition(d.tranche))+" HT par jour pour une durée initiale "+TR[d.tranche]+", soit "+eur(mt)+" HT par mois.");
+      o.prix.push(jt+" jours par mois à "+eur(C.prixJourTransition(d.tranche))+" HT par jour, pour une durée initiale "+TR[d.tranche]+", soit "+eur(mt)+" HT par mois.");
       o.budget.push(d.mois ? (d.mois===12?"Budget indicatif pour les 12 premiers mois":"Budget pour "+d.mois+" mois")+" : "+eur(mt*d.mois)+" HT." : "Budget : "+eur(mt)+" HT par mois, pour la durée convenue.");
     }
     o.conditions.push("Journées sur place comprises ; frais de déplacement et d'hébergement éventuels estimés et convenus au préalable.");
@@ -1269,7 +1269,7 @@ function vigilance(r){
 function prixCourt(r){
   var d = r.duree;
   if(r.mode==="externalisee") return d.incertaine ? "De "+eur(C.mensuelExt(r.jours,"des6"))+" à "+eur(C.mensuelExt(r.jours,"lt3"))+" HT par mois" : eur(C.mensuelExt(r.jours, d.tranche))+" HT par mois";
-  if(r.mode==="transition") return d.incertaine ? "De "+eur(C.prixJourTransition("des6"))+" à "+eur(C.prixJourTransition("lt3"))+" HT par jour" : eur(C.prixJourTransition(d.tranche))+" HT par jour";
+  if(r.mode==="transition") return r.jours+" jours par mois, "+(d.incertaine ? "de "+eur(C.prixJourTransition("des6"))+" à "+eur(C.prixJourTransition("lt3"))+" HT par jour" : "à "+eur(C.prixJourTransition(d.tranche))+" HT par jour, soit "+eur(C.mensuelTransition(r.jours,d.tranche))+" HT par mois");
   if(r.mode==="ponctuel") return "Sur devis";
   var e = C.estimPerso(r);
   if(e) return d.incertaine ? "De "+eur(e.mensuel("des6"))+" à "+eur(e.mensuel("lt3"))+" HT par mois" : (e.heuresSup ? "Environ " : "")+eur(e.mensuel(d.tranche))+" HT par mois";
@@ -1288,7 +1288,7 @@ function report(r){
   var today = new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
   html += '<div class="report-head"><p class="label">Votre résultat</p><h3>'+esc(o.titre)+'</h3><p class="price">'+esc(o.sousTitre)+'</p>'+
     (ind ? '<p class="meta" style="margin-top:22px">'+esc("Indicateurs de situation")+'</p><div class="levels">'+
-      '<div class="lv"><b>'+esc("Charge juridique")+'</b><span>'+esc(cap(NIV[niveau(ind.charge)]))+'</span>'+meter(ind.charge)+'<p>'+esc("Contrats, fonctions à tenir et périmètre : le volume mensuel estimé.")+'</p></div>'+
+      '<div class="lv"><b>'+esc("Charge juridique")+'</b><span>'+esc(cap(NIV[niveau(ind.charge)]))+'</span>'+meter(ind.charge)+'<p>'+esc("Fréquence des demandes, dépense extérieure et périmètre : le volume mensuel estimé.")+'</p></div>'+
       '<div class="lv"><b>'+esc("Fragilité de l'organisation")+'</b><span>'+esc(cap(NIV[niveau(ind.org)]))+'</span>'+meter(ind.org)+'<p>'+esc("Qui traite le juridique aujourd'hui, et qui centralise les demandes.")+'</p></div>'+
       '<div class="lv"><b>'+esc("Urgence")+'</b><span>'+esc(cap(NIV[niveau(ind.urg)]))+'</span>'+meter(ind.urg)+'<p>'+esc("Sujets à traiter dans la journée, retard accumulé, opération prévue.")+'</p></div>'+
     '</div>' : '')+
@@ -1312,8 +1312,9 @@ function report(r){
   var dl = "";
   if(r.mode==="externalisee" || r.mode==="transition"){
     var mens = function(t){ return r.mode==="externalisee" ? C.mensuelExt(r.jours, t) : C.mensuelTransition(r.jours, t); };
+    dl += '<div><dt>'+esc(r.mode==="transition" ? "Jours par mois" : "Volume mensuel")+'</dt><dd>'+esc(r.mode==="transition" ? r.jours+" jours, à "+(d.incertaine ? "800, 725 ou 650 €" : eur(C.prixJourTransition(d.tranche)))+" HT par jour" : r.jours+" jours ("+C.heures(r.jours)+" heures)")+'</dd></div>';
     if(d.incertaine){
-      dl += '<div><dt>'+esc("Par mois, forfait de six mois")+'</dt><dd>'+esc(eur(mens("des6")))+' HT</dd></div>';
+      dl += '<div><dt>'+esc(r.mode==="transition" ? "Par mois, six mois ou plus" : "Par mois, forfait de six mois")+'</dt><dd>'+esc(eur(mens("des6")))+' HT</dd></div>';
       dl += '<div><dt>'+esc("Par mois, moins de trois mois")+'</dt><dd>'+esc(eur(mens("lt3")))+' HT</dd></div>';
       dl += '<div><dt>'+esc("Illustration sur six mois")+'</dt><dd>'+esc(eur(mens("des6")*6))+' HT</dd></div>';
     } else {
@@ -1335,7 +1336,7 @@ function report(r){
   if(M.length>1) dl += '<div><dt>'+esc("Missions distinctes signalées ci-dessus")+'</dt><dd>'+esc("À part")+'</dd></div>';
   html += '<div class="budget"><h5>'+esc("Ordre de grandeur, à confirmer")+'</h5><dl>'+dl+'</dl><p>'+esc(
     (r.mode==="externalisee" ? "Provision appelée mois par mois ; le budget n'est pas exigible à la signature. " : (r.mode==="transition" ? "Journées accomplies, au tarif de la durée convenue. " : ""))+
-    (r.cas==="specialise" ? "Honoraires selon la grille publiée sur "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Honoraires arrêtés par devis avant toute intervention, au vu du dossier." : "En sus du forfait : frais de formalités, de greffe et d'annonces et temps supplémentaire accepté au préalable"+(r.mode==="transition"?", frais de déplacement":"")+"."))+'</p>';
+    (r.cas==="specialise" ? "Honoraires selon la grille publiée sur "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Honoraires arrêtés par devis avant toute intervention, au vu du dossier." : (r.mode==="transition" ? "En sus : " : "En sus du forfait : ")+"frais de formalités, de greffe et d'annonces et temps supplémentaire accepté au préalable"+(r.mode==="transition"?", frais de déplacement":"")+"."))+'</p>';
   html += '</div><p class="compl">'+esc("Cette orientation est une estimation automatique : le périmètre, le volume et le prix sont confirmés lors d'un échange, puis dans une convention d'honoraires signée.")+'</p></div>';
 
   html += '<div class="rsec no-print"><h4>Conserver ce résultat</h4><div class="keep"><p class="compare">'+esc("Enregistrez-le en PDF, ou envoyez-le dans votre propre messagerie. Le rapport complet est généré dans votre navigateur. Le cabinet reçoit votre adresse et un résumé du résultat, conservé douze mois.")+'</p>'+
