@@ -5,7 +5,7 @@
   "use strict";
 
   var TARIFS = {
-    version: "2026-11-09",
+    version: "2026-12-15",
     heuresParJour: 7,
     tauxHoraire: 180,             // taux horaire habituel du cabinet : dépassements accordés
     reportMaxHeures: 3,           // heures non consommées reportables sur le mois suivant uniquement
@@ -18,7 +18,7 @@
       { jours: 6, cle: "renforce",  lt3: 5150, de3a6: 4700, des6: 4250 },
       { jours: 8, cle: "integre",   lt3: 6800, de3a6: 6200, des6: 5600 }
     ],
-    // Direction juridique de transition : au-delà de deux jours par semaine, soit 9 à 16 jours par mois
+    // Direction juridique de transition : au-delà de huit jours par mois, soit 9 à 16 jours par mois
     transition: { joursMin: 9, joursMax: 16, lt3: 800, de3a6: 725, des6: 650 },
     // Opérations ponctuelles hors forfait (devis, non affiché) : coût HT du prestataire de formalités (grille publique, frais de greffe et d’annonce compris),
     // multiplié par coefOperations puis arrondi au 50 € supérieur (100 € au-delà de 1 000 €). Droits d’enregistrement en sus.
@@ -77,37 +77,25 @@
   /* ---------- Orientation ----------
      Trois décisions séparées : 1) le mode d'intervention, 2) le volume récurrent, 3) la durée et le tarif.
      Le volume est estimé en jours par mois à partir de situations concrètes ; le prospect ne le choisit jamais lui-même.
-     Le secteur ne fait que pondérer une charge réelle ; la taille de l'entreprise n'entre pas dans le calcul ;
-     le retard accumulé et les opérations importantes sont signalés pour estimation de charge,
-     sans inventer un volume à partir de leur seule présence. Leur temps consomme le forfait
-     disponible ; un complément éventuel est soumis à accord préalable. */
-  var POIDS = {
-    contrats: { c1: 0.75, c2: 1.75, c3: 3.5, c4: 6 },
-    fonctions: { vie: 0.25, direction: 0.75, reglementation: 0, donnees: 0,     /* relève de Diapason */ contentieux: 0.75, pi: 0.25, assurances: 0.25, conseils: 0.5, organisation: 0.5, conformite: 0.75, concordance: 0, unisson: 0 },
-    urgences: { rare: 0, mois: 0.5, semaine: 1.5 },
-    referentAbsent: 0.5,
-    multiplicateurs: { multi: 0.2, intervenants: 0.1, secteur: 0.15, plusieurs: 0.1 }
-  };
-  var TOLERANCE = 8 / 7;   // un palier couvre jusqu'à 16 h, 32 h et 64 h : quelques heures de dépassement coûtent moins qu'un palier de plus
+     Le secteur et l’effectif ne déterminent pas le volume. */
+  var TOLERANCE = 8 / 7;
   var SEUILS = { integre: 8, transitionMin: 9, transitionMax: 16 };
 
   /* Volume (15 décembre 2026) : mesuré globalement, en heures par mois, et non plus par sujet coché.
-     Base : la fréquence des demandes juridiques, toutes matières confondues ; plancher : la dépense annuelle
-     en avocats et conseils extérieurs, convertie à environ 250 € de l'heure ; on retient le plus élevé.
+     La dépense extérieure sert uniquement à repérer un écart à vérifier.
      Ajustements : plusieurs sociétés ou pays +20 %, nombreux intervenants +10 %, urgences +10 % ou +20 %.
      Les sujets cochés ne pèsent pas : ils servent au périmètre du rapport et aux renvois vers les autres offres. */
   var VOLUME = {
-    frequence: { f1: 10, f2: 24, f3: 50, f4: 90 },              // heures par mois
+    frequence: { f1: 10, f2: 24, regulier: 36, f3: 50, f4: 90 },              // heures par mois
     depense: { d0: 5000, d1: 20000, d2: 55000, d3: 100000 },     // euros par an (milieu de tranche)
     tauxConversion: 250,
     majorations: { multi: 0.2, intervenants: 0.1, urgences: { rare: 0, mois: 0.1, semaine: 0.2 } }
   };
   function volume(a) {
     var base = VOLUME.frequence[a.frequence] || 0;
-    var plancher = VOLUME.depense[a.depense] ? Math.round(VOLUME.depense[a.depense] / VOLUME.tauxConversion / 12) : 0;
-    var h = Math.max(base, plancher), sources = [];
+    var reference = VOLUME.depense[a.depense] ? Math.round(VOLUME.depense[a.depense] / VOLUME.tauxConversion / 12) : 0;
+    var h = base, sources = [];
     if (base) sources.push({ cle: "frequence", v: base });
-    if (plancher) sources.push({ cle: "depense", v: plancher });
     var p = a.perimetre || [], m = 1;
     if (p.indexOf("multi") > -1) { m += VOLUME.majorations.multi; sources.push({ cle: "multi", v: 1 }); }
     if (p.indexOf("intervenants") > -1) { m += VOLUME.majorations.intervenants; sources.push({ cle: "intervenants", v: 1 }); }
@@ -116,7 +104,7 @@
     var heures = Math.round(h * m);
     sources.sort(function (x, y) { return y.v - x.v; });
     return { heures: heures, jours: Math.round(heures / TARIFS.heuresParJour * 10) / 10, multiplicateur: Math.round(m * 100) / 100,
-             sources: sources, ecart: (plancher && base && plancher > base * 1.5) ? "depense" : null };
+             sources: sources, ecart: (reference && base && reference > base * 1.5) ? "depense" : null };
   }
 
 
@@ -127,10 +115,18 @@
     return { incertaine: false, mois: m, tranche: tranche(m) };
   }
 
+  function offresSeules(a) {
+    var f = a.fonctions || [];
+    if (["recurrent","remplacement","renfort"].indexOf(a.besoin)<0 || !f.length) return [];
+    return f.every(function(k){ return ["donnees","concordance","unisson"].indexOf(k)>=0; })
+      ? f.map(function(k){ return k==="donnees" ? "diapason" : k; }) : [];
+  }
   function orienter(a) {
     var r = { mode: null, cas: null, jours: null, volume: null, duree: null, reprise: null, exceptionnelle: false, raisons: [] };
-    if (["diapason", "concordance", "unisson"].indexOf(a.besoin) >= 0) { r.mode = "ponctuel"; r.cas = "specialise"; return r; }
+    if (["diapason", "concordance", "unisson"].indexOf(a.besoin) >= 0) { r.mode = "ponctuel"; r.cas = "specialise"; r.offres = [a.besoin]; return r; }
     if (a.besoin === "ponctuel") { r.mode = "ponctuel"; r.cas = "ponctuel"; r.raisons.push("besoin-ponctuel"); return r; }
+    var offres = offresSeules(a);
+    if (offres.length) { r.mode = "ponctuel"; r.cas = "specialise"; r.offres = offres; return r; }
     var vol = volume(a), V = vol.jours, temporaire = (a.besoin === "remplacement" || a.besoin === "renfort");
     r.volume = vol; r.duree = duree(a);
     r.reprise = a.retard === "important" ? "a-estimer" : (a.retard === "quelques" ? "absorbee" : null);
@@ -139,17 +135,20 @@
 
     function forfaitPour(v) { var f = TARIFS.externalisee.find(function (f) { return f.jours * TOLERANCE >= v; }); return f ? f.jours : 8; }
 
-    // Règle du 15 décembre 2026 : jusqu'à 8 jours par mois (deux jours par semaine), le forfait ; au-delà, la
+    // Règle du 15 décembre 2026 : jusqu'à 8 jours par mois, le forfait ; au-delà, la
     // direction juridique de transition, au tarif journalier de la durée convenue, de 9 à 16 jours par mois.
     // Au-delà de 16 jours, la transition reste à 16 jours et le rapport signale le surplus.
     if (V > SEUILS.integre) {
       r.mode = "transition"; r.cas = "transition";
-      r.jours = Math.min(SEUILS.transitionMax, Math.max(SEUILS.transitionMin, Math.round(V)));
+      r.jours = Math.min(SEUILS.transitionMax, Math.max(SEUILS.transitionMin, Math.ceil(V)));
       r.surplus = V > SEUILS.transitionMax;
     }
     else if (a.presence === "soutenue") { r.mode = "personnalise"; r.cas = "presence-faible-volume"; r.jours = forfaitPour(V); r.raisons.push("presence-soutenue"); }
     else if (a.presence === "mensuelle") { r.mode = "personnalise"; r.cas = "presence-mensuelle"; r.jours = forfaitPour(V); r.raisons.push("presence-mensuelle"); }
     else { r.mode = "externalisee"; r.cas = "forfait"; r.jours = forfaitPour(V); }
+    if (r.mode !== "transition") {
+      r.complement = Math.max(0, vol.heures - heures(r.jours));
+    }
     return r;
   }
 
@@ -178,11 +177,11 @@
   }
 
   g.CADENCE = {
-    TARIFS: TARIFS, POIDS: POIDS, SEUILS: SEUILS,
+    TARIFS: TARIFS, SEUILS: SEUILS,
     tranche: tranche, formule: formule, prixJourExt: prixJourExt, mensuelExt: mensuelExt, heures: heures, prixOperation: prixOperation,
     prixJourTransition: prixJourTransition, mensuelTransition: mensuelTransition,
     recalculDepart: recalculDepart, recalculTransition: recalculTransition,
-    volume: volume, orienter: orienter, scenarios: scenarios, estimPerso: estimPerso
+    offresSeules: offresSeules, volume: volume, orienter: orienter, scenarios: scenarios, estimPerso: estimPerso
   };
 })(typeof window !== "undefined" ? window : this);
 
