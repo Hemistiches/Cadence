@@ -83,7 +83,7 @@
      disponible ; un complément éventuel est soumis à accord préalable. */
   var POIDS = {
     contrats: { c1: 0.75, c2: 1.75, c3: 3.5, c4: 6 },
-    fonctions: { vie: 0.25, direction: 0.75, reglementation: 0, donnees: 0,     /* relève de Diapason */ contentieux: 0.75, pi: 0.25, assurances: 0.25, conseils: 0.5, organisation: 0.5, conformite: 0, concordance: 0, unisson: 0 },
+    fonctions: { vie: 0.25, direction: 0.75, reglementation: 0, donnees: 0,     /* relève de Diapason */ contentieux: 0.75, pi: 0.25, assurances: 0.25, conseils: 0.5, organisation: 0.5, conformite: 0.75, concordance: 0, unisson: 0 },
     urgences: { rare: 0, mois: 0.5, semaine: 1.5 },
     referentAbsent: 0.5,
     multiplicateurs: { multi: 0.2, intervenants: 0.1, secteur: 0.15, plusieurs: 0.1 }

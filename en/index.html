@@ -969,7 +969,7 @@ var NOMS = { 2:"Essentiel", 4:"Régulier", 6:"Renforcé", 8:"Intégré" };
 var SOURCES = {
   contrats:"the volume of contracts and negotiations", vie:"corporate housekeeping", direction:"advice to management and teams", organisation:"legal organisation",
   donnees:"personal data", contentieux:"disputes and pre-litigation", pi:"intellectual property",
-  assurances:"risks and insurance", conseils:"managing your other advisers", conformite:"compliance (anti-corruption, whistleblowing)",
+  assurances:"risks and insurance", conseils:"managing your other advisers", conformite:"compliance",
   urgences:"how often urgent matters arise"
 };
 
@@ -988,10 +988,10 @@ var STEPS = [
     ["lt3","Less than three months"],["3","Three months"],["4","Four months"],["5","Five months"],["6","Six months"],["9","Nine months"],["12","A year or more"],["nsp","I don't know yet"]]}]},
   {id:"presence", kicker:"How the work is organised", title:"Does someone need to be on your premises?", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[{key:"presence", opts:[
     ["cabinet","No, remote exchanges are enough"],["ponctuelle","A few meetings on site during the year","Committees, management meetings, negotiations"],["mensuelle","A regular presence, one or two days a month"],["soutenue","A sustained presence, several days a week, is essential"]]}]},
-  {id:"contrats", kicker:"Contract workload", title:"On average, how many contracts or negotiations each month?", hint:"Customer and supplier contracts, partnerships, NDAs, amendments.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[{key:"contrats", opts:[
-    ["c1","Fewer than three, fairly simple"],["c2","Three to six, some negotiated"],["c3","Seven to fifteen, with regular negotiations"],["c4","More than fifteen, or heavy negotiations every month"]]}]},
-  {id:"fonctions", kicker:"Other functions", title:"Which other functions need covering?", hint:"Several answers possible.", multi:true, when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[{key:"fonctions", opts:[
-    ["vie","Corporate housekeeping","Approval of accounts, general meetings, registers"],["direction","Advice to management and teams"],["donnees","Personal data","Referred to Diapason, outside the Cadence volume"],["contentieux","Ongoing disputes or pre-litigation to manage"],["pi","Intellectual property clauses in contracts"],["assurances","Risks and insurance"],["conseils","Managing your other advisers"],["organisation","Legal organisation","Templates, approvals, delegations"],["concordance","Medical device, IVD or AI compliance","Referred to Concordance, outside the Cadence volume"],["unisson","Healthcare interaction compliance","Referred to Unisson, outside the Cadence volume"],["aucune","None of these"]]}]},
+  {id:"fonctions", kicker:"Legal matters", title:"Which legal matters need covering?", hint:"Several answers possible.", multi:true, when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[{key:"fonctions", opts:[
+    ["contrats","Contracts and negotiations","Customers, suppliers, partnerships, confidentiality"],["vie","Corporate housekeeping","Approval of accounts, general meetings, registers"],["conformite","Compliance","Anti-corruption, whistleblowing, third-party due diligence, sanctions and export control"],["contentieux","Ongoing disputes or pre-litigation to manage"],["direction","Advice to management and teams"],["organisation","Legal organisation","Templates, approvals, delegations"],["conseils","Managing your other advisers"],["pi","Intellectual property clauses in contracts"],["assurances","Risks and insurance"],["donnees","Personal data","Referred to Diapason, outside the Cadence volume"],["concordance","Medical device, IVD or AI compliance","Referred to Concordance, outside the Cadence volume"],["unisson","Healthcare interaction compliance","Referred to Unisson, outside the Cadence volume"]]}]},
+  {id:"contrats", kicker:"Contracts and negotiations", title:"What is the pace of your contracts and negotiations?", hint:"Customer and supplier contracts, partnerships, NDAs, amendments.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0 && (a.fonctions||[]).indexOf("contrats")>-1;}, groups:[{key:"contrats", opts:[
+    ["c1","A few simple contracts, mostly templates"],["c2","A steady flow, some of them negotiated"],["c3","Negotiations every week"],["c4","Heavy or numerous negotiations all the time"]]}]},
   {id:"stock", kicker:"Backlog and operations", title:"Is there a backlog?", hint:"Contracts not reviewed, corporate housekeeping behind schedule, pending matters. The test estimates recurring needs; the workload involved in clearing the backlog and assessing major transactions is estimated separately. Carrying out such transactions is agreed separately.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[
     {key:"retard", opts:[["aucun","No"],["quelques","A few pending matters"],["important","A significant backlog"]]},
     {key:"exceptionnelle", label:"Is an exceptional operation planned within twelve months?", opts:[["non","No"],["oui","Yes","Fundraising, sale, acquisition, reorganisation"]]}]},
@@ -1049,6 +1049,7 @@ function pick(multi, key, val){
     if(val===ex) arr = i>-1 ? [] : [ex];
     else { arr = arr.filter(function(x){ return x!==ex; }); i = arr.indexOf(val); if(i>-1) arr.splice(i,1); else arr.push(val); }
     A[key] = arr;
+    if(key==="fonctions" && arr.indexOf("contrats")<0) delete A.contrats;
   } else {
     A[key] = val;
     if(key==="secteur" && val!=="sante"){ delete A.sante_type; if(SANTE_SEUL[A.besoin]) delete A.besoin; A.fonctions = (A.fonctions||[]).filter(function(x){ return !SANTE_SEUL[x]; }); }
@@ -1246,6 +1247,7 @@ function vigilance(r){
     if(A.urgences==="semaine") add("Point of method", "Urgent matters every week", "Frequent urgent matters often point to issues handled too late: part of them can be anticipated with a deadline calendar and templates.");
     if(A.exceptionnelle==="oui") add("Point of method", "An exceptional transaction planned", "Initial assessment and coordination can use the available allocation. Carrying out the transaction is agreed separately.");
     if(A.fonctions && A.fonctions.indexOf("donnees")>-1) add("Point of method", "Personal data", "This falls under Diapason (GDPR compliance, record of processing, impact assessments, data protection officer), under a separate agreement; only the data clauses of your contracts remain within the volume.");
+    if((A.fonctions||[]).indexOf("conformite")>-1) add("Point of method", "Compliance", "Day-to-day compliance support is included in the volume. Setting up a programme (risk mapping, code of conduct, whistleblowing procedure) is a separate assignment, on quotation.");
     if((A.fonctions||[]).indexOf("concordance")>-1) add("Point of method", "Medical devices, IVDs and AI", "Medical device, in vitro diagnostic and AI compliance: a dedicated Concordance assignment, outside the Cadence volume. Commercial contract negotiation remains within the agreed Cadence scope.");
     if((A.fonctions||[]).indexOf("unisson")>-1) add("Point of method", "Interactions with healthcare professionals", "Agreements, hospitality, advisory boards and transparency fall under Unisson, with a separate engagement letter; routine review of a contract remains within the volume.");
   }
