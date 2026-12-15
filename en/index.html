@@ -941,7 +941,7 @@ h1,h2,.hero .slogan,.drawer nav a,.axes .num{font-weight:200}
 (function(){
 "use strict";
 var C = window.CADENCE;
-var VERSION = "cadence-2026-11-09-en";
+var VERSION = "cadence-2026-12-15-en";
 var CONTACT = "francois.cesure@hemistiches.com";
 
 function esc(s){ return String(s).replace(/'/g,"’").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -976,7 +976,7 @@ var SOURCES = {
 var PONCTUEL = [["contrat", "Drafting, reviewing or negotiating a contract"], ["question", "Legal question"], ["differend", "Dispute or claim"], ["societes", "Corporate transaction"], ["autre", "Other matter"]];
 var STEPS = [
   {id:"profil", kicker:"Your company", title:"Your sector and size", groups:[
-    {key:"secteur", label:"Which sector do you operate in?", opts:[["sante","Healthcare"],["reglemente","Another regulated sector","Industry, energy, advanced technologies"],["autre","A non-regulated sector"]]},
+    {key:"secteur", label:"Which sector do you operate in?", opts:[["sante","Healthcare and life sciences","Pharmaceuticals, biotechnology, medical devices, digital health…"],["reglemente","Industry and technology","Energy, aerospace, defence, electronics, advanced technologies…"],["services","Trade and services","Distribution, consulting, transport, service providers…"],["autre","Other sector"]]},
     {key:"sante_type", label:"Within healthcare, more precisely?", when:function(a){return a.secteur==="sante";}, opts:[["dm","Medical devices or in vitro diagnostics"],["medicament","Medicines or biotechnology"],["sante_autre","Other healthcare activity","Digital health, clinical studies, care provider…"]]},
     {key:"effectif", label:"How many employees?", opts:[["lt50","Fewer than 50"],["50-249","50 to 249"],["gte250","250 or more"]]}]},
   {id:"organisation", kicker:"Current organisation", title:"Who handles legal matters at your company today?", groups:[{key:"organisation", opts:[
@@ -1019,6 +1019,8 @@ function intro(){
     '<p class="notice">'+esc("The result is an estimate generated automatically from your answers alone, without verification or review of documents. It is neither legal advice nor a contractual offer, and creates no relationship between you and the firm.")+'</p>';
   document.getElementById("start").onclick = function(){ go(0); };
 }
+/* Options propres à la santé (Concordance, Unisson) : proposées seulement si le secteur choisi est la santé */
+var SANTE_SEUL = { concordance:true, unisson:true };
 function optHTML(g, multi, o){
   var v = A[g.key], on = multi ? (v||[]).indexOf(o[0])>-1 : v===o[0];
   return '<button type="button" class="opt'+(multi?' multi':'')+'" role="'+(multi?'checkbox':'radio')+'" aria-checked="'+on+'" data-g="'+g.key+'" data-v="'+o[0]+'"><span class="mk"></span><span>'+esc(o[1])+(o[2]?'<small>'+esc(o[2])+'</small>':'')+'</span></button>';
@@ -1031,7 +1033,7 @@ function render(){
     '<h3 class="qtitle" id="qt" tabindex="-1">'+esc(step.title)+'</h3>'+(step.hint?'<p class="qhint">'+esc(step.hint)+'</p>':'');
   visibleGroups(step).forEach(function(g){
     html += '<div class="qgroup">'+(g.label?'<p class="qlabel">'+esc(g.label)+'</p>':'')+
-      '<div class="opts" role="'+(step.multi?'group':'radiogroup')+'" aria-label="'+esc(g.label||step.title)+'">'+g.opts.map(function(o){ return optHTML(g, step.multi, o); }).join("")+'</div></div>';
+      '<div class="opts" role="'+(step.multi?'group':'radiogroup')+'" aria-label="'+esc(g.label||step.title)+'">'+g.opts.filter(function(o){ return !(SANTE_SEUL[o[0]] && A.secteur!=="sante"); }).map(function(o){ return optHTML(g, step.multi, o); }).join("")+'</div></div>';
   });
   var last = idx===steps.length-1;
   html += '<div class="dnav"><button type="button" class="linkbtn" id="prev">Back</button><button type="button" class="btn btn-ink" id="next"'+(answered(step)?'':' disabled')+'>'+(last?'See my result':'Next')+'</button></div>';
@@ -1049,7 +1051,7 @@ function pick(multi, key, val){
     A[key] = arr;
   } else {
     A[key] = val;
-    if(key==="secteur" && val!=="sante") delete A.sante_type;
+    if(key==="secteur" && val!=="sante"){ delete A.sante_type; if(SANTE_SEUL[A.besoin]) delete A.besoin; A.fonctions = (A.fonctions||[]).filter(function(x){ return !SANTE_SEUL[x]; }); }
   }
   var y = window.scrollY; render(); window.scrollTo(0,y);
 }
@@ -1145,7 +1147,7 @@ function contenu(r){
     o.conditions.push("Carry-over of at most three unused hours, to the following month only.");
     o.conditions.push("Additional hours at "+eur(C.TARIFS.tauxHoraire)+" excl. VAT per hour, after an estimate and prior agreement, subject to availability.");
     if(d.incertaine || d.tranche==="des6"){
-      o.fin.push("The plan is priced for an initial term of six months. If the engagement ends early, with one month's notice unless the firm ends the engagement or the termination results from a failure on the firm’s part, the rate for the period actually completed applies, and the difference from the sums paid is invoiced. No future monthly instalment is due.");
+      o.fin.push("The plan is priced for an initial term of six months. You may stop at any time with one month's notice; the rate for the period actually completed then applies, and the difference from the sums paid is invoiced. This rule does not apply if the termination comes from the firm or from a failure on its part. No future monthly instalment is due.");
       o.fin.push("After six months: continuation at the same rate, one month's notice. The terms are set out in the engagement letter.");
     } else {
       o.fin.push("The engagement letter sets the duration and the volume; any extension or change of price is agreed in writing.");
@@ -1172,8 +1174,8 @@ function contenu(r){
   if(r.mode==="personnalise"){
     var ext = r.jours ? NOMS[r.jours]+" ("+r.jours+" days, "+C.heures(r.jours)+" hours per month, from "+eur(C.mensuelExt(r.jours,"des6"))+" excl. VAT per month over six months)" : null;
     var T = {
-      "presence-mensuelle": ["Personalised proposal",(r.jours ? r.jours+" days, i.e. "+C.heures(r.jours)+" hours per month, from the firm, with the days on your premises you wish: they are counted against the volume, and their costs are agreed in advance." : "You would like a regular presence on your premises, for a workload above the Intégré plan.")],
-      "presence-faible-volume": ["Personalised proposal","A sustained presence is requested, but the estimated workload remains below the 12 to 16 days per month of an interim engagement."+(ext?" Estimated volume: "+ext+".":"")+" We will look together at how to organise the presence without charging for idle days."],
+      "presence-mensuelle": ["Personalised proposal",(r.jours ? r.jours+" days, i.e. "+C.heures(r.jours)+" hours per month, from the firm, with days on your premises as you need." : "You would like a regular presence on your premises, for a workload above the Intégré plan.")],
+      "presence-faible-volume": ["Personalised proposal","A sustained presence is requested, but the estimated workload remains below the 12 to 16 days per month of an interim engagement."+(r.jours?" Estimated volume: "+NOMS[r.jours]+" ("+r.jours+" days, "+C.heures(r.jours)+" hours per month).":"")+" We will look together at how to organise the presence without charging for idle days."],
       "presence-permanente": ["Personalised proposal","Your need is lasting and requires a sustained presence: that is the profile of an in-house lawyer. An interim engagement can hold the function during recruitment; we will discuss the terms."],
       "entre-8-et-12": ["Personalised proposal","The estimated workload lies between 8 and 12 days per month, above the Intégré plan. Depending on your priorities, Intégré with agreed additional hours, or a tailored arrangement."],
       "volume-eleve-a-distance": ["Personalised proposal","Your need is lasting and the estimated workload reaches 12 days per month or more: above the Intégré plan. A tailored arrangement or hiring an in-house lawyer should be compared; an interim engagement can, if needed, prepare that recruitment."],
@@ -1189,7 +1191,7 @@ function contenu(r){
       if(e.plafonne) o.budget.push("This amount corresponds to 16 days per month, what a single person can hold; the remainder calls for a recruitment.");
       if(r.cas.indexOf("presence")===0) o.budget.push("Days spent on your premises are counted against the volume; any travel costs are estimated and agreed in advance.");
       o.conditions.push("Monthly retainer called before each month of work; statement of work attached to the invoice.");
-      if(!trs || trs==="des6"){ o.fin.push("The plan is priced for an initial term of six months. If the engagement ends early, with one month's notice unless the firm ends the engagement or the termination results from a failure on the firm’s part, the rate for the period actually completed applies, and the difference from the sums paid is invoiced. No future monthly instalment is due."); o.fin.push("After six months: continuation at the same rate, one month's notice. The terms are set out in the engagement letter."); }
+      if(!trs || trs==="des6"){ o.fin.push("The plan is priced for an initial term of six months. You may stop at any time with one month's notice; the rate for the period actually completed then applies, and the difference from the sums paid is invoiced. This rule does not apply if the termination comes from the firm or from a failure on its part. No future monthly instalment is due."); o.fin.push("After six months: continuation at the same rate, one month's notice. The terms are set out in the engagement letter."); }
       if(e.heuresSup) o.conditions.push("Additional hours at "+eur(C.TARIFS.tauxHoraire)+" excl. VAT per hour, with prior agreement; a better-suited volume can be agreed after the first months.");
     } else o.prix.push("Estimate to be drawn up in a first conversation.");
   }
@@ -1228,12 +1230,12 @@ function indicateurs(r){
   if(A.retard==="important") urg += 20; if(A.retard==="quelques") urg += 5; if(A.exceptionnelle==="oui") urg += 10;
   return {charge:charge, org:Math.min(100, org), urg:Math.min(100, urg)};
 }
-function secteurLabel(){ return {sante:"Healthcare", reglemente:"Other regulated sector", autre:"Non-regulated sector"}[A.secteur] || ""; }
+function secteurLabel(){ return {sante:"Healthcare and life sciences", reglemente:"Industry and technology", services:"Trade and services", autre:"Other sector"}[A.secteur] || ""; }
 /* Points of attention, qualified as in Diapason */
 function vigilance(r){
   var L = [];
   function add(kind, t, p){ L.push([kind, t, p]); }
-  if(r.mode==="ponctuel") add("Finding", "A one-off need", "Your need concerns a specific matter or question: it does not justify a monthly package and is handled matter by matter.");
+  if(r.cas==="specialise") add("Point of method", "A dedicated service", "The "+({diapason:"Diapason",concordance:"Concordance",unisson:"Unisson"}[A.besoin])+" diagnostic, in a few minutes, determines the suitable assignment and its price.");
   if(r.volume){
     if(A.organisation==="vacant") add("Declared gap", "A vacant legal function", "While the position is vacant, contracts, corporate housekeeping and deadlines rest on people for whom this is not their job: that is where poorly controlled commitments arise.");
     if(A.organisation==="dirigeant") add("Point of method", "Legal matters handled by management", "The CEO, CFO or HR handle them on top of their own duties: time runs short first for what is not urgent, such as contract review and tracking deadlines.");
@@ -1243,12 +1245,11 @@ function vigilance(r){
     if(A.retard==="quelques") add("Point of method", "A few matters pending", "They draw on the available allocation; any additional time required is estimated and subject to your prior approval.");
     if(A.urgences==="semaine") add("Point of method", "Urgent matters every week", "Frequent urgent matters often point to issues handled too late: part of them can be anticipated with a deadline calendar and templates.");
     if(A.exceptionnelle==="oui") add("Point of method", "An exceptional transaction planned", "Initial assessment and coordination can use the available allocation. Carrying out the transaction is agreed separately.");
-    if(r.duree && r.duree.incertaine) add("Point of method", "A term still to be set", "The rate depends on the initial term agreed: none is assumed by default. We will set it together.");
     if(A.fonctions && A.fonctions.indexOf("donnees")>-1) add("Point of method", "Personal data", "This falls under Diapason (GDPR compliance, record of processing, impact assessments, data protection officer), under a separate agreement; only the data clauses of your contracts remain within the volume.");
     if((A.fonctions||[]).indexOf("concordance")>-1) add("Point of method", "Medical devices, IVDs and AI", "Medical device, in vitro diagnostic and AI compliance: a dedicated Concordance assignment, outside the Cadence volume. Commercial contract negotiation remains within the agreed Cadence scope.");
     if((A.fonctions||[]).indexOf("unisson")>-1) add("Point of method", "Interactions with healthcare professionals", "Agreements, hospitality, advisory boards and transparency fall under Unisson, with a separate engagement letter; routine review of a contract remains within the volume.");
   }
-  add("Point of method", "What this result does not do", "It does not fix the scope or the volume of the assignment: it estimates a workload from the situations you described, without reviewing any documents. Scope, volume and term are confirmed in a conversation, in light of your contracts, your deadlines and your organisation.");
+  if(r.volume) add("Point of method", "What this result does not do", "It does not fix the scope or the volume of the assignment: it estimates a workload from the situations you described, without reviewing any documents. Scope, volume and term are confirmed in a conversation, in light of your contracts, your deadlines and your organisation.");
   return L;
 }
 function prixCourt(r){
@@ -1272,9 +1273,10 @@ function report(r){
     '</div>' : '')+
     '<p class="meta">'+esc("As at "+today+(sect?" · "+sect:""))+'</p></div>';
   if(o.raisons.length) html += '<p class="compl">'+esc((r.mode==="ponctuel" ? "Matter selected: " : "Estimate based mainly on ")+o.raisons.join(", ")+".")+'</p>';
-  if(r.volume) html += '<p class="compl">'+esc("Estimated monthly workload: "+nombre.format(C.heures(r.volume.jours))+" hours, excluding matters requiring a separate estimate.")+'</p>';
+  if(r.volume) html += '<p class="compl">'+esc("Estimated monthly workload: about "+nombre.format(Math.round(C.heures(r.volume.jours)))+" hours, excluding matters requiring a separate estimate.")+'</p>';
 
-  html += '<div class="rsec"><h4>Your points of attention</h4><ul class="prio">'+vigilance(r).map(function(v){
+  var VIG = vigilance(r);
+  if(VIG.length) html += '<div class="rsec"><h4>Your points of attention</h4><ul class="prio">'+VIG.map(function(v){
     return '<li class="'+(v[0]==="Point of method"?'info':(v[0]==="Finding"?'good':'gap'))+'"><span class="kind">'+esc(v[0])+'</span><b>'+esc(v[1])+'</b><p>'+esc(v[2])+'</p></li>'; }).join("")+'</ul></div>';
 
   var M = [[o.titre, prixCourt(r), o.prix.concat(o.budget).join(" "), o.conditions.join(" "), o.lien]];
@@ -1312,12 +1314,12 @@ function report(r){
   if(M.length>1) dl += '<div><dt>'+esc("Separate assignments flagged above")+'</dt><dd>'+esc("Separately")+'</dd></div>';
   html += '<div class="budget"><h5>'+esc("Order of magnitude, to be confirmed")+'</h5><dl>'+dl+'</dl><p>'+esc(
     (r.mode==="externalisee" ? "Advance called month by month; the budget is not payable on signature. " : (r.mode==="transition" ? "Days worked, at the rate for the agreed term. " : ""))+
-    (r.mode==="ponctuel" ? "Fees set by quotation before any work, in light of the matter." : "In addition to the plan: filing, registry and publication costs and additional time approved in advance"+(r.mode==="transition"?", travel costs":"")+"."))+'</p>';
+    (r.cas==="specialise" ? "Fees as published on "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Fees set by quotation before any work, in light of the matter." : "In addition to the plan: filing, registry and publication costs and additional time approved in advance"+(r.mode==="transition"?", travel costs":"")+"."))+'</p>';
   html += '</div><p class="compl">'+esc("This orientation is an automatic estimate: the scope, the volume and the price are confirmed in a conversation, then in a signed engagement letter.")+'</p></div>';
 
   html += '<div class="rsec no-print"><h4>Keep this result</h4><div class="keep"><p class="compare">'+esc("Save it as a PDF, or send it to your own mailbox. The full report is generated in your browser. The firm receives your email address and a summary of the result, which is kept for twelve months.")+'</p>'+
     '<div class="actions"><button type="button" class="btn btn-ink" id="pdf">Save as PDF</button><a class="btn btn-line" id="selfmail" href="mailto:?subject='+encodeURIComponent("My Cadence result")+'&body='+encodeURIComponent(summary(o))+'">'+esc("Email me the result")+'</a></div></div></div>';
-  html += '<div class="rsec no-print"><h4>Discuss your result</h4><p class="compare"><b>First response within one working day, by the lawyer who will handle your matter.</b></p><p class="compare">'+esc("To confirm the scope, the volume and the term against your actual situation, write to me:")+'</p>'+
+  html += '<div class="rsec no-print"><h4>Discuss your result</h4><p class="compare"><b>I reply personally within one working day.</b></p><p class="compare">'+esc("To confirm the scope, the volume and the term against your actual situation, write to me:")+'</p>'+
     '<div class="contactbox"><code id="mail">'+CONTACT+'</code><button type="button" class="btn btn-line" id="copy">'+esc("Copy address")+'</button><a class="btn btn-ink" href="mailto:'+CONTACT+'?subject='+encodeURIComponent("Cadence: "+o.titre)+'&body='+encodeURIComponent("Hello,\n\nI would like to discuss my Cadence result.\n\n"+summary(o, true))+'">Write</a><span class="copied" id="copied" aria-live="polite"></span></div></div>';
   html += '<p class="notice">'+esc("This result is generated automatically from your answers alone, without verification or review of documents, and is valid as at the date it is generated. It is indicative information and is neither legal advice nor a contractual offer. Amounts exclude VAT; every assignment is subject to a signed engagement letter setting the scope, volume, term and how fees are determined, and to a prior conflict-of-interest check.")+'</p>'+
     '<div class="dnav" style="justify-content:flex-start"><button type="button" class="linkbtn" id="restart">Take the test again</button></div>';

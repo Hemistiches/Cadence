@@ -938,7 +938,7 @@ h1,h2,.hero .slogan,.drawer nav a,.axes .num{font-weight:200}
 (function(){
 "use strict";
 var C = window.CADENCE;
-var VERSION = "cadence-2026-11-09";
+var VERSION = "cadence-2026-12-15";
 var CONTACT = "francois.cesure@hemistiches.com";
 var NB = " ", FN = " ";
 
@@ -980,7 +980,7 @@ var SOURCES = {
 var PONCTUEL = [["contrat", "Contrat à rédiger, revoir ou négocier"], ["question", "Question juridique"], ["differend", "Différend ou réclamation"], ["societes", "Opération de société"], ["autre", "Autre dossier"]];
 var STEPS = [
   {id:"profil", kicker:"Votre entreprise", title:"Votre secteur et votre taille", groups:[
-    {key:"secteur", label:"Dans quel secteur exercez-vous ?", opts:[["sante","Santé"],["reglemente","Autre secteur réglementé","Industrie, énergie, technologies avancées"],["autre","Secteur non réglementé"]]},
+    {key:"secteur", label:"Dans quel secteur exercez-vous ?", opts:[["sante","Santé et sciences du vivant","Pharmacie, biotechnologies, dispositifs médicaux, santé numérique…"],["reglemente","Industrie et technologies","Énergie, aéronautique, défense, électronique, technologies avancées…"],["services","Commerce et services","Distribution, conseil, transport, prestations de services…"],["autre","Autre secteur d'activité"]]},
     {key:"sante_type", label:"Dans la santé, plus précisément ?", when:function(a){return a.secteur==="sante";}, opts:[["dm","Dispositifs médicaux ou diagnostic in vitro"],["medicament","Médicament ou biotechnologie"],["sante_autre","Autre activité de santé","E-santé, études cliniques, prestataire de soins…"]]},
     {key:"effectif", label:"Combien de salariés ?", opts:[["lt50","Moins de 50"],["50-249","De 50 à 249"],["gte250","250 et plus"]]}]},
   {id:"organisation", kicker:"Organisation actuelle", title:"Aujourd'hui, qui traite le juridique chez vous ?", groups:[{key:"organisation", opts:[
@@ -1024,6 +1024,8 @@ function intro(){
     '<p class="notice">'+esc("Le résultat est une estimation établie automatiquement à partir de vos seules réponses, sans vérification ni examen de pièces. Il ne constitue ni une consultation juridique ni une offre contractuelle, et ne crée aucune relation entre vous et le cabinet.")+'</p>';
   document.getElementById("start").onclick = function(){ go(0); };
 }
+/* Options propres à la santé (Concordance, Unisson) : proposées seulement si le secteur choisi est la santé */
+var SANTE_SEUL = { concordance:true, unisson:true };
 function optHTML(g, multi, o){
   var v = A[g.key], on = multi ? (v||[]).indexOf(o[0])>-1 : v===o[0];
   return '<button type="button" class="opt'+(multi?' multi':'')+'" role="'+(multi?'checkbox':'radio')+'" aria-checked="'+on+'" data-g="'+g.key+'" data-v="'+o[0]+'"><span class="mk"></span><span>'+esc(o[1])+(o[2]?'<small>'+esc(o[2])+'</small>':'')+'</span></button>';
@@ -1036,7 +1038,7 @@ function render(){
     '<h3 class="qtitle" id="qt" tabindex="-1">'+esc(step.title)+'</h3>'+(step.hint?'<p class="qhint">'+esc(step.hint)+'</p>':'');
   visibleGroups(step).forEach(function(g){
     html += '<div class="qgroup">'+(g.label?'<p class="qlabel">'+esc(g.label)+'</p>':'')+
-      '<div class="opts" role="'+(step.multi?'group':'radiogroup')+'" aria-label="'+esc(g.label||step.title)+'">'+g.opts.map(function(o){ return optHTML(g, step.multi, o); }).join("")+'</div></div>';
+      '<div class="opts" role="'+(step.multi?'group':'radiogroup')+'" aria-label="'+esc(g.label||step.title)+'">'+g.opts.filter(function(o){ return !(SANTE_SEUL[o[0]] && A.secteur!=="sante"); }).map(function(o){ return optHTML(g, step.multi, o); }).join("")+'</div></div>';
   });
   var last = idx===steps.length-1;
   html += '<div class="dnav"><button type="button" class="linkbtn" id="prev">Précédent</button><button type="button" class="btn btn-ink" id="next"'+(answered(step)?'':' disabled')+'>'+(last?'Voir mon résultat':'Suivant')+'</button></div>';
@@ -1054,7 +1056,7 @@ function pick(multi, key, val){
     A[key] = arr;
   } else {
     A[key] = val;
-    if(key==="secteur" && val!=="sante") delete A.sante_type;
+    if(key==="secteur" && val!=="sante"){ delete A.sante_type; if(SANTE_SEUL[A.besoin]) delete A.besoin; A.fonctions = (A.fonctions||[]).filter(function(x){ return !SANTE_SEUL[x]; }); }
   }
   var y = window.scrollY; render(); window.scrollTo(0,y);
 }
@@ -1154,7 +1156,7 @@ function contenu(r){
     o.conditions.push("Report de trois heures non consommées au plus, sur le mois suivant uniquement.");
     o.conditions.push("Dépassements à "+eur(C.TARIFS.tauxHoraire)+" HT de l'heure, après estimation et accord préalable, sous réserve de disponibilité.");
     if(d.incertaine || d.tranche==="des6"){
-      o.fin.push("Le forfait est tarifé pour une durée initiale de six mois. En cas d'arrêt anticipé, avec un préavis d'un mois sauf si l’arrêt intervient à l’initiative du cabinet ou en raison d’un manquement de sa part, c'est le tarif de la durée réellement exécutée qui s'applique, et la différence avec les sommes réglées est facturée. Aucune mensualité future n'est due.");
+      o.fin.push("Le forfait est tarifé pour une durée initiale de six mois. Vous pouvez arrêter à tout moment avec un mois de préavis ; c'est alors le tarif de la durée réellement exécutée qui s'applique, et la différence avec les sommes réglées est facturée. Cette règle ne joue pas si l'arrêt vient du cabinet ou d'un manquement de sa part. Aucune mensualité future n'est due.");
       o.fin.push("Après six mois : poursuite au même tarif, préavis d'un mois. Les modalités figurent dans la convention d'honoraires.");
     } else {
       o.fin.push("La convention fixe la durée et le volume ; toute prolongation ou modification tarifaire se convient par écrit.");
@@ -1181,8 +1183,8 @@ function contenu(r){
   if(r.mode==="personnalise"){
     var ext = r.jours ? NOMS[r.jours]+" ("+r.jours+" jours, "+C.heures(r.jours)+" heures par mois, à partir de "+eur(C.mensuelExt(r.jours,"des6"))+" HT par mois sur six mois)" : null;
     var T = {
-      "presence-mensuelle": ["Proposition personnalisée",(r.jours ? r.jours+" jours, soit "+C.heures(r.jours)+" heures par mois, depuis le cabinet, avec les journées de présence dans vos locaux que vous souhaitez : elles sont décomptées du volume, et leurs frais se conviennent au préalable." : "Vous souhaitez une présence régulière dans vos locaux, pour une charge qui dépasse le forfait Intégré.")],
-      "presence-faible-volume": ["Proposition personnalisée","Une présence soutenue est demandée, mais la charge estimée reste inférieure aux 12 à 16 jours par mois d'une transition."+(ext?" Volume estimé : "+ext+".":"")+" Nous verrons ensemble comment organiser la présence sans facturer des journées inoccupées."],
+      "presence-mensuelle": ["Proposition personnalisée",(r.jours ? r.jours+" jours, soit "+C.heures(r.jours)+" heures par mois, depuis le cabinet, avec des journées dans vos locaux selon vos besoins." : "Vous souhaitez une présence régulière dans vos locaux, pour une charge qui dépasse le forfait Intégré.")],
+      "presence-faible-volume": ["Proposition personnalisée","Une présence soutenue est demandée, mais la charge estimée reste inférieure aux 12 à 16 jours par mois d'une transition."+(r.jours?" Volume estimé : "+NOMS[r.jours]+" ("+r.jours+" jours, "+C.heures(r.jours)+" heures par mois).":"")+" Nous verrons ensemble comment organiser la présence sans facturer des journées inoccupées."],
       "presence-permanente": ["Proposition personnalisée","Votre besoin est durable et suppose une présence soutenue : c'est le profil d'un poste de juriste interne. Une transition peut tenir la fonction le temps du recrutement ; nous en verrons les conditions."],
       "entre-8-et-12": ["Proposition personnalisée","La charge estimée se situe entre 8 et 12 jours par mois, au-delà du forfait Intégré. Selon vos priorités, Intégré avec des dépassements accordés, ou une organisation sur mesure."],
       "volume-eleve-a-distance": ["Proposition personnalisée","Votre besoin est durable et la charge estimée atteint 12 jours par mois ou plus : au-delà du forfait Intégré. Une organisation sur mesure ou le recrutement d'un juriste interne seront à comparer ; une mission de transition peut, le cas échéant, préparer ce recrutement."],
@@ -1198,7 +1200,7 @@ function contenu(r){
       if(e.plafonne) o.budget.push("Ce montant correspond à 16 jours par mois, ce qu'un seul intervenant peut tenir ; le surplus relève d'un recrutement.");
       if(r.cas.indexOf("presence")===0) o.budget.push("Les journées passées dans vos locaux sont décomptées du volume ; les frais de déplacement éventuels sont estimés et convenus au préalable.");
       o.conditions.push("Provision mensuelle appelée avant chaque mois d'intervention ; relevé des diligences joint à la facture.");
-      if(!trs || trs==="des6"){ o.fin.push("Le forfait est tarifé pour une durée initiale de six mois. En cas d'arrêt anticipé, avec un préavis d'un mois sauf si l’arrêt intervient à l’initiative du cabinet ou en raison d’un manquement de sa part, c'est le tarif de la durée réellement exécutée qui s'applique, et la différence avec les sommes réglées est facturée. Aucune mensualité future n'est due."); o.fin.push("Après six mois : poursuite au même tarif, préavis d'un mois. Les modalités figurent dans la convention d'honoraires."); }
+      if(!trs || trs==="des6"){ o.fin.push("Le forfait est tarifé pour une durée initiale de six mois. Vous pouvez arrêter à tout moment avec un mois de préavis ; c'est alors le tarif de la durée réellement exécutée qui s'applique, et la différence avec les sommes réglées est facturée. Cette règle ne joue pas si l'arrêt vient du cabinet ou d'un manquement de sa part. Aucune mensualité future n'est due."); o.fin.push("Après six mois : poursuite au même tarif, préavis d'un mois. Les modalités figurent dans la convention d'honoraires."); }
       if(e.heuresSup) o.conditions.push("Heures de dépassement à "+eur(C.TARIFS.tauxHoraire)+" HT de l'heure, après accord préalable ; un volume plus juste peut être convenu au vu des premiers mois.");
     } else o.prix.push("Estimation à établir lors d'un premier échange.");
   }
@@ -1237,12 +1239,12 @@ function indicateurs(r){
   if(A.retard==="important") urg += 20; if(A.retard==="quelques") urg += 5; if(A.exceptionnelle==="oui") urg += 10;
   return {charge:charge, org:Math.min(100, org), urg:Math.min(100, urg)};
 }
-function secteurLabel(){ return {sante:"Santé", reglemente:"Autre secteur réglementé", autre:"Secteur non réglementé"}[A.secteur] || ""; }
+function secteurLabel(){ return {sante:"Santé et sciences du vivant", reglemente:"Industrie et technologies", services:"Commerce et services", autre:"Autre secteur d'activité"}[A.secteur] || ""; }
 /* Points de vigilance, qualifiés comme dans Diapason */
 function vigilance(r){
   var L = [];
   function add(kind, t, p){ L.push([kind, t, p]); }
-  if(r.mode==="ponctuel") add("Constat", "Un besoin ponctuel", "Votre besoin porte sur un dossier ou une question précise : il ne justifie pas un forfait mensuel, et se traite au dossier.");
+  if(r.cas==="specialise") add("Point de méthode", "Une offre dédiée", "Le diagnostic "+({diapason:"Diapason",concordance:"Concordance",unisson:"Unisson"}[A.besoin])+", en quelques minutes, détermine la mission adaptée et son prix.");
   if(r.volume){
     if(A.organisation==="vacant") add("Manque déclaré", "Une fonction juridique vacante", "Tant que le poste est vacant, contrats, vie sociale et échéances reposent sur des personnes dont ce n'est pas le métier : c'est là que naissent les engagements mal maîtrisés.");
     if(A.organisation==="dirigeant") add("Point de méthode", "Le juridique tenu par la direction", "Le dirigeant, le DAF ou les RH le tiennent en plus de leurs fonctions : le temps manque d'abord pour ce qui n'est pas urgent, la revue des contrats et le suivi des échéances.");
@@ -1252,12 +1254,11 @@ function vigilance(r){
     if(A.retard==="quelques") add("Point de méthode", "Quelques dossiers en attente", "Ils mobilisent le volume disponible ; tout complément nécessaire est estimé et soumis à votre accord préalable.");
     if(A.urgences==="semaine") add("Point de méthode", "Des urgences chaque semaine", "Des urgences fréquentes signalent souvent des sujets traités trop tard : une partie s'anticipe par un calendrier des échéances et des modèles.");
     if(A.exceptionnelle==="oui") add("Point de méthode", "Une opération exceptionnelle prévue", "Le cadrage et la coordination peuvent mobiliser le forfait. La conduite de l’opération est convenue séparément.");
-    if(r.duree && r.duree.incertaine) add("Point de méthode", "Une durée encore à préciser", "Le tarif dépend de la durée initiale convenue : aucun n'est retenu par défaut. Nous la fixerons ensemble.");
     if(A.fonctions && A.fonctions.indexOf("donnees")>-1) add("Point de méthode", "Données personnelles", "Elles relèvent de Diapason (conformité au RGPD, registre, analyses d'impact, délégué à la protection des données), sous convention distincte ; seules les clauses de données de vos contrats restent comprises dans le volume.");
     if((A.fonctions||[]).indexOf("concordance")>-1) add("Point de méthode", "DM, DMDIV et IA", "Conformité des dispositifs médicaux, diagnostics in vitro et de l’IA : mission dédiée relevant de Concordance, hors volume Cadence. La négociation commerciale des contrats reste dans le périmètre Cadence convenu.");
     if((A.fonctions||[]).indexOf("unisson")>-1) add("Point de méthode", "Relations avec les professionnels de santé", "Conventions, hospitalités, advisory boards et transparence relèvent d'Unisson, sous convention distincte ; la revue courante d'un contrat reste comprise dans le volume.");
   }
-  add("Point de méthode", "Ce que ce résultat ne fait pas", "Il n'arrête ni le périmètre ni le volume de la mission : il estime une charge à partir des situations que vous avez décrites, sans examen de pièces. Périmètre, volume et durée se confirment lors d'un échange, au vu de vos contrats, de vos échéances et de votre organisation.");
+  if(r.volume) add("Point de méthode", "Ce que ce résultat ne fait pas", "Il n'arrête ni le périmètre ni le volume de la mission : il estime une charge à partir des situations que vous avez décrites, sans examen de pièces. Périmètre, volume et durée se confirment lors d'un échange, au vu de vos contrats, de vos échéances et de votre organisation.");
   return L;
 }
 function prixCourt(r){
@@ -1281,9 +1282,10 @@ function report(r){
     '</div>' : '')+
     '<p class="meta">'+esc("Arrêté le "+today+(sect?" · "+sect:""))+'</p></div>';
   if(o.raisons.length) html += '<p class="compl">'+esc((r.mode==="ponctuel" ? "Besoin déclaré : " : "Estimation fondée surtout sur ")+o.raisons.join(", ")+".")+'</p>';
-  if(r.volume) html += '<p class="compl">'+esc("Charge mensuelle estimée : "+nombre.format(C.heures(r.volume.jours))+" heures, hors dossiers à chiffrer séparément.")+'</p>';
+  if(r.volume) html += '<p class="compl">'+esc("Charge mensuelle estimée : environ "+nombre.format(Math.round(C.heures(r.volume.jours)))+" heures, hors dossiers à chiffrer séparément.")+'</p>';
 
-  html += '<div class="rsec"><h4>Vos points de vigilance</h4><ul class="prio">'+vigilance(r).map(function(v){
+  var VIG = vigilance(r);
+  if(VIG.length) html += '<div class="rsec"><h4>Vos points de vigilance</h4><ul class="prio">'+VIG.map(function(v){
     return '<li class="'+(v[0]==="Point de méthode"?'info':(v[0]==="Constat"?'good':'gap'))+'"><span class="kind">'+esc(v[0])+'</span><b>'+esc(v[1])+'</b><p>'+esc(v[2])+'</p></li>'; }).join("")+'</ul></div>';
 
   var M = [[o.titre, prixCourt(r), o.prix.concat(o.budget).join(" "), o.conditions.join(" "), o.lien]];
@@ -1321,12 +1323,12 @@ function report(r){
   if(M.length>1) dl += '<div><dt>'+esc("Missions distinctes signalées ci-dessus")+'</dt><dd>'+esc("À part")+'</dd></div>';
   html += '<div class="budget"><h5>'+esc("Ordre de grandeur, à confirmer")+'</h5><dl>'+dl+'</dl><p>'+esc(
     (r.mode==="externalisee" ? "Provision appelée mois par mois ; le budget n'est pas exigible à la signature. " : (r.mode==="transition" ? "Journées accomplies, au tarif de la durée convenue. " : ""))+
-    (r.mode==="ponctuel" ? "Honoraires arrêtés par devis avant toute intervention, au vu du dossier." : "En sus du forfait : frais de formalités, de greffe et d'annonces et temps supplémentaire accepté au préalable"+(r.mode==="transition"?", frais de déplacement":"")+"."))+'</p>';
+    (r.cas==="specialise" ? "Honoraires selon la grille publiée sur "+A.besoin+".hemistiches.com." : r.mode==="ponctuel" ? "Honoraires arrêtés par devis avant toute intervention, au vu du dossier." : "En sus du forfait : frais de formalités, de greffe et d'annonces et temps supplémentaire accepté au préalable"+(r.mode==="transition"?", frais de déplacement":"")+"."))+'</p>';
   html += '</div><p class="compl">'+esc("Cette orientation est une estimation automatique : le périmètre, le volume et le prix sont confirmés lors d'un échange, puis dans une convention d'honoraires signée.")+'</p></div>';
 
   html += '<div class="rsec no-print"><h4>Conserver ce résultat</h4><div class="keep"><p class="compare">'+esc("Enregistrez-le en PDF, ou envoyez-le dans votre propre messagerie. Le rapport complet est généré dans votre navigateur. Le cabinet reçoit votre adresse et un résumé du résultat, conservé douze mois.")+'</p>'+
     '<div class="actions"><button type="button" class="btn btn-ink" id="pdf">Enregistrer en PDF</button><a class="btn btn-line" id="selfmail" href="mailto:?subject='+encodeURIComponent("Mon résultat Cadence")+'&body='+encodeURIComponent(summary(o))+'">'+esc("M'envoyer le résultat")+'</a></div></div></div>';
-  html += '<div class="rsec no-print"><h4>Échanger sur votre résultat</h4><p class="compare"><b>Premier retour sous un jour ouvré, par l’avocat qui traitera votre dossier.</b></p><p class="compare">'+esc("Pour confirmer le périmètre, le volume et la durée sur votre situation réelle, écrivez-moi :")+'</p>'+
+  html += '<div class="rsec no-print"><h4>Échanger sur votre résultat</h4><p class="compare"><b>Je vous réponds personnellement sous un jour ouvré.</b></p><p class="compare">'+esc("Pour confirmer le périmètre, le volume et la durée sur votre situation réelle, écrivez-moi :")+'</p>'+
     '<div class="contactbox"><code id="mail">'+CONTACT+'</code><button type="button" class="btn btn-line" id="copy">'+esc("Copier l'adresse")+'</button><a class="btn btn-ink" href="mailto:'+CONTACT+'?subject='+encodeURIComponent("Cadence : "+o.titre)+'&body='+encodeURIComponent(fr("Bonjour,\n\nJe souhaite échanger sur mon résultat Cadence.\n\n")+summary(o, true))+'">Écrire</a><span class="copied" id="copied" aria-live="polite"></span></div></div>';
   html += '<p class="notice">'+esc("Ce résultat est établi automatiquement à partir de vos seules réponses, sans vérification ni examen de pièces, et arrêté à la date de sa génération. Il constitue une information indicative et ne vaut ni consultation juridique ni offre contractuelle. Les montants s'entendent hors taxes ; toute mission fait l'objet d'une convention d'honoraires signée, qui fixe le périmètre, le volume, la durée et les modalités de détermination des honoraires, et d'une vérification préalable des conflits d'intérêts.")+'</p>'+
     '<div class="dnav" style="justify-content:flex-start"><button type="button" class="linkbtn" id="restart">Refaire le test</button></div>';
