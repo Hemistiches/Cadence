@@ -88,23 +88,37 @@
     referentAbsent: 0.5,
     multiplicateurs: { multi: 0.2, intervenants: 0.1, secteur: 0.15, plusieurs: 0.1 }
   };
-  var SEUILS = { integre: 8, transitionMin: 12, transitionMax: 16 };
+  var TOLERANCE = 8 / 7;   // un palier couvre jusqu'à 16 h, 32 h et 64 h : quelques heures de dépassement coûtent moins qu'un palier de plus
+  var SEUILS = { integre: 8 * TOLERANCE, transitionMin: 12, transitionMax: 16 };
 
+  /* Volume (15 décembre 2026) : mesuré globalement, en heures par mois, et non plus par sujet coché.
+     Base : la fréquence des demandes juridiques, toutes matières confondues ; plancher : la dépense annuelle
+     en avocats et conseils extérieurs, convertie à environ 250 € de l'heure ; on retient le plus élevé.
+     Ajustements : plusieurs sociétés ou pays +20 %, nombreux intervenants +10 %, urgences +10 % ou +20 %.
+     Les sujets cochés ne pèsent pas : ils servent au périmètre du rapport et aux renvois vers les autres offres. */
+  var VOLUME = {
+    frequence: { f1: 10, f2: 24, f3: 50, f4: 90 },              // heures par mois
+    depense: { d0: 5000, d1: 20000, d2: 55000, d3: 100000 },     // euros par an (milieu de tranche)
+    tauxConversion: 250,
+    majorations: { multi: 0.2, intervenants: 0.1, urgences: { rare: 0, mois: 0.1, semaine: 0.2 } }
+  };
   function volume(a) {
-    var s = POIDS.contrats[a.contrats] || 0, sources = [];
-    sources.push({ cle: "contrats", v: s });
-    (a.fonctions || []).forEach(function (f) { if (POIDS.fonctions[f]) { s += POIDS.fonctions[f]; sources.push({ cle: f, v: POIDS.fonctions[f] }); } });
+    var base = VOLUME.frequence[a.frequence] || 0;
+    var plancher = VOLUME.depense[a.depense] ? Math.round(VOLUME.depense[a.depense] / VOLUME.tauxConversion / 12) : 0;
+    var h = Math.max(base, plancher), sources = [];
+    if (base) sources.push({ cle: "frequence", v: base });
+    if (plancher) sources.push({ cle: "depense", v: plancher });
     var p = a.perimetre || [], m = 1;
-    if (p.indexOf("multi") > -1) m += POIDS.multiplicateurs.multi;
-    if (p.indexOf("intervenants") > -1) m += POIDS.multiplicateurs.intervenants;
-    if (a.secteur === "sante" || a.secteur === "reglemente") m += POIDS.multiplicateurs.secteur;
-    if (a.referent === "plusieurs") m += POIDS.multiplicateurs.plusieurs;
-    var add = (POIDS.urgences[a.urgences] || 0) + (a.referent === "non" ? POIDS.referentAbsent : 0);
-    if (POIDS.urgences[a.urgences]) sources.push({ cle: "urgences", v: POIDS.urgences[a.urgences] });
-    var v = Math.round((s * m + add) * 10) / 10;
+    if (p.indexOf("multi") > -1) { m += VOLUME.majorations.multi; sources.push({ cle: "multi", v: 1 }); }
+    if (p.indexOf("intervenants") > -1) { m += VOLUME.majorations.intervenants; sources.push({ cle: "intervenants", v: 1 }); }
+    var u = VOLUME.majorations.urgences[a.urgences] || 0;
+    if (u) { m += u; sources.push({ cle: "urgences", v: 1 }); }
+    var heures = Math.round(h * m);
     sources.sort(function (x, y) { return y.v - x.v; });
-    return { jours: v, multiplicateur: Math.round(m * 100) / 100, sources: sources };
+    return { heures: heures, jours: Math.round(heures / TARIFS.heuresParJour * 10) / 10, multiplicateur: Math.round(m * 100) / 100,
+             sources: sources, ecart: (plancher && base && plancher > base * 1.5) ? "depense" : null };
   }
+
 
   function duree(a) {
     if (a.duree === "nsp") return { incertaine: true, mois: null, tranche: null };
@@ -123,7 +137,7 @@
     r.exceptionnelle = a.exceptionnelle === "oui";
     if (temporaire) r.raisons.push("besoin-" + a.besoin);
 
-    function forfaitPour(v) { return TARIFS.externalisee.find(function (f) { return f.jours >= v; }).jours; }
+    function forfaitPour(v) { return TARIFS.externalisee.find(function (f) { return f.jours * TOLERANCE >= v; }).jours; }
 
     // La transition se définit par une durée limitée (remplacement, départ, renfort) et un volume de 12 à 16 jours :
     // la présence ne choisit pas le mode, elle sert seulement à prévoir les journées sur place.

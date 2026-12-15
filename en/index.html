@@ -941,7 +941,7 @@ h1,h2,.hero .slogan,.drawer nav a,.axes .num{font-weight:200}
 (function(){
 "use strict";
 var C = window.CADENCE;
-var VERSION = "cadence-2026-12-15-en";
+var VERSION = "cadence-2026-12-15b-en";
 var CONTACT = "francois.cesure@hemistiches.com";
 
 function esc(s){ return String(s).replace(/'/g,"’").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -967,6 +967,7 @@ document.querySelectorAll("[data-p]").forEach(function(el){ var v = prixAttr(el.
 var TR = { lt3:"of less than 3 months", de3a6:"of 3 to less than 6 months", des6:"of 6 months or more" };
 var NOMS = { 2:"Essentiel", 4:"Régulier", 6:"Renforcé", 8:"Intégré" };
 var SOURCES = {
+  frequence:"how often legal matters arise", depense:"your current spend on outside advisers", multi:"a scope of several companies or countries", intervenants:"the number of parties to coordinate",
   contrats:"the volume of contracts and negotiations", vie:"corporate housekeeping", direction:"advice to management and teams", organisation:"legal organisation",
   donnees:"personal data", contentieux:"disputes and pre-litigation", pi:"intellectual property",
   assurances:"risks and insurance", conseils:"managing your other advisers", conformite:"compliance",
@@ -990,8 +991,9 @@ var STEPS = [
     ["cabinet","No, remote exchanges are enough"],["ponctuelle","A few meetings on site during the year","Committees, management meetings, negotiations"],["mensuelle","A regular presence, one or two days a month"],["soutenue","A sustained presence, several days a week, is essential"]]}]},
   {id:"fonctions", kicker:"Legal matters", title:"Which legal matters need covering?", hint:"Several answers possible.", multi:true, when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[{key:"fonctions", opts:[
     ["contrats","Contracts and negotiations","Customers, suppliers, partnerships, confidentiality"],["vie","Corporate housekeeping","Approval of accounts, general meetings, registers"],["conformite","Compliance","Anti-corruption, whistleblowing, third-party due diligence, sanctions and export control"],["contentieux","Ongoing disputes or pre-litigation to manage"],["direction","Advice to management and teams"],["organisation","Legal organisation","Templates, approvals, delegations"],["conseils","Managing your other advisers"],["pi","Intellectual property clauses in contracts"],["assurances","Risks and insurance"],["donnees","Personal data","Referred to Diapason, outside the Cadence volume"],["concordance","Medical device, IVD or AI compliance","Referred to Concordance, outside the Cadence volume"],["unisson","Healthcare interaction compliance","Referred to Unisson, outside the Cadence volume"]]}]},
-  {id:"contrats", kicker:"Contracts and negotiations", title:"What is the pace of your contracts and negotiations?", hint:"Customer and supplier contracts, partnerships, NDAs, amendments.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0 && (a.fonctions||[]).indexOf("contrats")>-1;}, groups:[{key:"contrats", opts:[
-    ["c1","A few simple contracts, mostly templates"],["c2","A steady flow, some of them negotiated"],["c3","Negotiations every week"],["c4","Heavy or numerous negotiations all the time"]]}]},
+  {id:"volume", kicker:"Volume", title:"What is the volume of your legal matters?", hint:"A contract to review, a question, an alert, a negotiation, a general meeting: count everything, across all areas.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[
+    {key:"frequence", label:"Each month, how many legal matters land on your desk?", opts:[["f1","A few a month, fairly simple"],["f2","One or two a week"],["f3","Several a week, including negotiations or heavy matters"],["f4","Every day, or nearly"]]},
+    {key:"depense", label:"How much do you spend each year on outside lawyers and advisers?", opts:[["d0","Less than €10,000"],["d1","€10,000 to €30,000"],["d2","€30,000 to €80,000"],["d3","More than €80,000"],["nsp","I don't know"]]}]},
   {id:"stock", kicker:"Backlog and operations", title:"Is there a backlog?", hint:"Contracts not reviewed, corporate housekeeping behind schedule, pending matters. The test estimates recurring needs; the workload involved in clearing the backlog and assessing major transactions is estimated separately. Carrying out such transactions is agreed separately.", when:function(a){return a.besoin!=="ponctuel" && ["diapason","concordance","unisson"].indexOf(a.besoin)<0;}, groups:[
     {key:"retard", opts:[["aucun","No"],["quelques","A few pending matters"],["important","A significant backlog"]]},
     {key:"exceptionnelle", label:"Is an exceptional operation planned within twelve months?", opts:[["non","No"],["oui","Yes","Fundraising, sale, acquisition, reorganisation"]]}]},
@@ -1247,6 +1249,7 @@ function vigilance(r){
     if(A.urgences==="semaine") add("Point of method", "Urgent matters every week", "Frequent urgent matters often point to issues handled too late: part of them can be anticipated with a deadline calendar and templates.");
     if(A.exceptionnelle==="oui") add("Point of method", "An exceptional transaction planned", "Initial assessment and coordination can use the available allocation. Carrying out the transaction is agreed separately.");
     if(A.fonctions && A.fonctions.indexOf("donnees")>-1) add("Point of method", "Personal data", "This falls under Diapason (GDPR compliance, record of processing, impact assessments, data protection officer), under a separate agreement; only the data clauses of your contracts remain within the volume.");
+    if(r.volume.ecart==="depense") add("Point of method", "A volume to check together", "Your current spend on outside advisers suggests a higher volume than the frequency you describe: the estimate uses the higher of the two, and we will check it together.");
     if((A.fonctions||[]).indexOf("conformite")>-1) add("Point of method", "Compliance", "Day-to-day compliance support is included in the volume. Setting up a programme (risk mapping, code of conduct, whistleblowing procedure) is a separate assignment, on quotation.");
     if((A.fonctions||[]).indexOf("concordance")>-1) add("Point of method", "Medical devices, IVDs and AI", "Medical device, in vitro diagnostic and AI compliance: a dedicated Concordance assignment, outside the Cadence volume. Commercial contract negotiation remains within the agreed Cadence scope.");
     if((A.fonctions||[]).indexOf("unisson")>-1) add("Point of method", "Interactions with healthcare professionals", "Agreements, hospitality, advisory boards and transparency fall under Unisson, with a separate engagement letter; routine review of a contract remains within the volume.");
@@ -1275,7 +1278,7 @@ function report(r){
     '</div>' : '')+
     '<p class="meta">'+esc("As at "+today+(sect?" · "+sect:""))+'</p></div>';
   if(o.raisons.length) html += '<p class="compl">'+esc((r.mode==="ponctuel" ? "Matter selected: " : "Estimate based mainly on ")+o.raisons.join(", ")+".")+'</p>';
-  if(r.volume) html += '<p class="compl">'+esc("Estimated monthly workload: about "+nombre.format(Math.round(C.heures(r.volume.jours)))+" hours, excluding matters requiring a separate estimate.")+'</p>';
+  if(r.volume) html += '<p class="compl">'+esc("Estimated monthly workload: about "+nombre.format(r.volume.heures)+" hours, excluding matters requiring a separate estimate; the volume is adjusted in light of the first months.")+'</p>';
 
   var VIG = vigilance(r);
   if(VIG.length) html += '<div class="rsec"><h4>Your points of attention</h4><ul class="prio">'+VIG.map(function(v){
