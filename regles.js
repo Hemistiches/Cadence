@@ -8,7 +8,7 @@
     version: "2026-12-15",
     heuresParJour: 7,
     tauxHoraire: 180,             // taux horaire habituel du cabinet : dépassements accordés
-    reportMaxHeures: 3,           // heures non consommées reportables sur le mois suivant uniquement
+    reportMaxHeures: 0,           // hors indisponibilité imputable au cabinet
     dureeInitialeForfaits: 6,     // mois
     preavisMois: 1,
     // Direction juridique externalisée : prix mensuel selon le volume réservé et la durée initiale convenue
