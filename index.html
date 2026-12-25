@@ -188,7 +188,6 @@ h1,h2,h3,h4{margin:0;font-weight:300;line-height:1.1;letter-spacing:-0.01em;text
 .keep .actions{margin-top:14px}
 .print-only{display:none}
 @media print{
-  @page{margin:16mm 14mm}
   :root{background:#fff}
   body{background:#fff;color:#000;font-size:11pt}
   body::before,.skip,.top,.drawer,.contact,.hero,.cesure-s,.fonction-s,.formules-s,.conviction,.cadre-s,#test .sec-head,.no-print,.dnav,.contactbox button,.contactbox a{display:none!important}
@@ -559,6 +558,61 @@ h1,h2,.hero .slogan,.drawer nav a,.axes .num{font-weight:200}
 .visit-city{margin:22px 0}
 .visit-city label{display:block;margin-bottom:8px}
 .visit-city input{box-sizing:border-box;width:100%;max-width:28rem;padding:12px;border:1px solid var(--mute);font:inherit;font-size:17px;background:white;color:var(--ink)}
+/* Rapport A4 : les compteurs de marge sont facultatifs selon le navigateur. */
+@media print{
+  @page{
+    size:A4 portrait;
+    margin:16mm 14mm;
+    @bottom-left{content:"Hémistiches   /   Cadence";font:9pt sans-serif;color:#555}
+    @bottom-right{content:counter(page) "  /  " counter(pages);font:9pt sans-serif;color:#555}
+  }
+  #test .diagbox{margin:0;padding:0;width:100%;max-width:none;line-height:1.47;font-size:11.5pt;font-variant-ligatures:none}
+  #test .diagbox p{max-width:none;orphans:3;widows:3}
+  #test .print-head{align-items:center;margin:0 0 7pt;padding-bottom:8pt;border-bottom:1pt solid #141414;font-size:10pt}
+  #test .ph-logo{gap:0}
+  #test .ph-logo img{height:15pt}
+  #test .ph-logo i{margin:0 10pt;height:15pt;border-color:#aaa}
+  #test .ph-logo span{font-size:13pt;font-weight:600}
+  #test .print-card{width:100%;border:0;border-bottom:.6pt solid #aaa;padding:3pt 0 9pt;margin:0 0 13pt;line-height:1.32}
+  #test .print-card .nm{font-size:12pt;font-weight:600}
+  #test .print-card .co,#test .print-card .rl{font-size:10pt;line-height:1.47}
+  #test .print-card .co{padding-left:12pt;white-space:nowrap}
+  #test .print-card.end{border-top:1pt solid #222;border-bottom:0;margin:13pt 0 0;padding:9pt 0 0}
+  #test .report-head{break-inside:avoid;padding:0 0 12pt}
+  #test .report-head h3{font-size:21pt;line-height:1.15;margin:3pt 0 0;font-weight:500;max-width:none}
+  #test .report-head .price{font-size:12pt;margin-top:5pt}
+  #test .report-head .meta{font-size:10pt;margin-top:12pt!important}
+  #test .levels{display:table;table-layout:fixed;width:100%;max-width:none;margin-top:8pt}
+  #test .lv{display:table-cell;vertical-align:top;padding-right:14pt}
+  #test .lv:last-child{padding-right:0}
+  #test .lv b,#test .lv p{font-size:10pt;line-height:1.4}
+  #test .lv span{font-size:15pt;font-weight:500}
+  #test .lv p,#test .meter{margin-top:8pt}
+  #test .meter i{height:3pt}
+  #test .rsec.proposal{page-break-before:always;break-before:page;margin-top:0}
+  #test .rsec{margin-top:18pt}
+  #test .rsec h4{font-size:16pt;font-weight:600;margin:0;line-height:1.25}
+  #test .rsec h4,#test .rsec h4+.compl,#test .parcours li>b,#test .parcours .pr,#test .personal h5{page-break-after:avoid;break-after:avoid}
+  #test .prio,#test .dates,#test .parcours{display:block;margin:6pt 0 0;padding:0;border:0}
+  #test .prio li,#test .dates li,#test .parcours li{display:block;padding:10pt 0;border:0;border-top:.5pt solid #aaa}
+  #test .prio li,#test .dates li,#test .budget,#test .print-card,#test .notice,#test .sources,#test .reco-warn{page-break-inside:avoid;break-inside:avoid}
+  #test .parcours li{break-inside:auto}
+  #test .prio b,#test .dates b,#test .parcours li>b{display:block;font-size:12pt;font-weight:600}
+  #test .prio .kind{font-size:9.5pt;letter-spacing:.04em}
+  #test .parcours .pr{display:block;font-size:12pt;color:#111;font-weight:600;margin:2pt 0 4pt}
+  #test .diagbox .compl,#test .diagbox li p,#test .reco-warn{font-size:11.5pt;line-height:1.47;margin-top:8pt}
+  #test .diagbox li .hyp{font-size:10.75pt;color:#444}
+  #test .budget.separate{page-break-before:always;break-before:page;margin-top:0}
+  #test .budget{border:.8pt solid #333;margin-top:16pt;padding:13pt 15pt}
+  #test .budget h5{font-size:12pt;font-weight:600}
+  #test .budget dl{display:block;margin-top:5pt}
+  #test .budget dt,#test .budget dd{font-size:11.5pt}
+  #test .budget dd{font-weight:600;padding-left:9pt;white-space:normal;text-align:right}
+  #test .budget p,#test .notice,#test .sources{font-size:10pt;line-height:1.35;color:#444;margin-top:7pt}
+  #test .diagbox .online-anchor{display:none!important}
+  #test .diagbox .paper-anchor{display:inline!important;text-decoration:underline;text-underline-offset:2pt}
+}
+.paper-anchor{display:none}
 </style>
 </head>
 <body>
@@ -1378,7 +1432,7 @@ function report(r){
   if(r.volume && A.fonctions && A.fonctions.indexOf("donnees")>-1) M.push(["Données personnelles : Diapason", "Convention distincte", "Conformité au RGPD, registre, analyses d'impact, délégué à la protection des données.", "Grille publiée sur diapason.hemistiches.com.", "https://diapason.hemistiches.com/"]);
   if(r.volume && (A.fonctions||[]).indexOf("concordance")>-1) M.push(["Dispositifs médicaux : Concordance", "Convention distincte", "Qualification d'un produit, mise en règle d'un distributeur ou d'un importateur, entrée sur le marché de l'Union.", "Grille publiée sur concordance.hemistiches.com.", "https://concordance.hemistiches.com/"]);
   if(r.volume && (A.fonctions||[]).indexOf("unisson")>-1) M.push(["Professionnels de santé : Unisson", "Convention distincte", "Encadrement des relations avec les professionnels de santé : conventions, hospitalités, opérations, transparence.", "Grille publiée sur unisson.hemistiches.com.", "https://unisson.hemistiches.com/"]);
-  html += '<div class="rsec"><h4>Ce que je vous propose</h4><p class="compl">'+esc(M.length===1 ? (r.mode==="ponctuel" ? "Une mission, à son prix." : "Un volume de temps et d’expertise, mobilisé selon vos priorités.") : "Des missions distinctes, chacune à son prix : vous n'engagez que celles dont vous avez besoin.")+'</p><ol class="parcours">'+
+  html += '<div class="rsec proposal"><h4>Ce que je vous propose</h4><p class="compl">'+esc(M.length===1 ? (r.mode==="ponctuel" ? "Une mission, à son prix." : "Un volume de temps et d’expertise, mobilisé selon vos priorités.") : "Des missions distinctes, chacune à son prix : vous n'engagez que celles dont vous avez besoin.")+'</p><ol class="parcours">'+
     M.map(function(m,i){ if(i===0 && r.mode==="personnalise" && r.jours) return personalisedProposal(r,o); return '<li><b>'+esc(m[0])+'</b><span class="pr">'+esc(m[1])+'</span><p>'+esc(m[2])+'</p>'+(Array.isArray(m[3])?m[3]:[m[3]]).filter(Boolean).map(function(line){return '<p class="hyp">'+esc(line)+'</p>';}).join("")+(i===0 && o.visite ? o.visite.map(function(line){return '<p class="hyp">'+esc(line)+'</p>';}).join("") : "")+(m[4]?'<p><a href="'+m[4]+'">'+esc("Accéder à cette offre")+'</a></p>':'')+'</li>'; }).join("")+'</ol>';
   if(o.fin.length) html += o.fin.map(function(p){ return '<p class="compl">'+esc(p)+'</p>'; }).join("");
 
@@ -1410,7 +1464,7 @@ function report(r){
   if(r.complement) dl += "<div><dt>Complément éventuel par mois</dt><dd>"+esc(eur(r.complement*C.TARIFS.tauxHoraire))+" HT</dd></div>";
   if(r.cas==="specialise") dl = '<div><dt>Offre spécialisée</dt><dd>'+esc(o.titre)+'</dd></div>';
   if(M.length>1 && r.volume) dl += '<div><dt>'+esc("Missions distinctes signalées ci-dessus")+'</dt><dd>'+esc("À part")+'</dd></div>';
-  html += '<div class="budget"><h5>'+esc("Ordre de grandeur, à confirmer")+'</h5><dl>'+dl+'</dl><p>'+esc(
+  html += '<div class="budget'+(r.volume ? ' separate' : '')+'"><h5>'+esc("Ordre de grandeur, à confirmer")+'</h5><dl>'+dl+'</dl><p>'+esc(
     (r.mode==="externalisee" ? "Provision appelée mois par mois ; le budget n'est pas exigible à la signature. " : (r.mode==="transition" ? "Journées accomplies, au tarif de la durée convenue. " : ""))+
     (r.cas==="specialise" ? "Les honoraires sont précisés sur le site de chaque offre." : r.mode==="ponctuel" ? "Honoraires arrêtés par devis avant toute intervention, au vu du dossier." : (r.mode==="transition" ? "En sus : " : "En sus du forfait : ")+"frais de formalités, de greffe et d'annonces et temps supplémentaire accepté au préalable"+(r.mode==="transition"?", frais de déplacement":"")+"."))+'</p>';
   html += '</div><p class="compl">'+esc("Cette orientation est une estimation automatique : le périmètre, le volume et le prix sont confirmés lors d'un échange, puis dans une convention d'honoraires signée.")+'</p></div>';
